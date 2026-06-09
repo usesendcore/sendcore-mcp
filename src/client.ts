@@ -13,7 +13,8 @@ export class SendCoreClient {
   }
 
   async request(method: string, path: string, body?: unknown): Promise<any> {
-    const url = `${this.baseUrl}${path}`;
+    const normalizedPath = path.startsWith('/api/') ? path : `/api/v1${path}`;
+    const url = `${this.baseUrl}${normalizedPath}`;
 
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',

@@ -1,4 +1,5 @@
 import express from 'express';
+import rateLimit from 'express-rate-limit';
 import { randomUUID } from 'node:crypto';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { isInitializeRequest } from '@modelcontextprotocol/sdk/types.js';
@@ -11,7 +12,19 @@ import { createAudienceRoutes } from './routes/audience.js';
 import { createWorkflowRoutes } from './routes/workflow.js';
 export function createGateway(client, apiKey, port = 3000) {
     const app = express();
-    app.use(express.json());
+    // Security hardening
+    app.disable('x-powered-by');
+    app.use((_req, res, next) => {
+        res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+        next();
+    });
+    app.use(rateLimit({
+        windowMs: 60 * 1000,
+        max: 30,
+        standardHeaders: true,
+        legacyHeaders: false,
+        message: { error: 'Too many requests — please slow down' },
+    }));
     // Public health check (no auth required)
     app.get('/mcp/v1/health', async (_req, res) => {
         try {
@@ -25,9 +38,12 @@ export function createGateway(client, apiKey, port = 3000) {
             res.json({ status: 'ok', version: '0.1.0', note: 'API unreachable' });
         }
     });
+    // Auth runs before body parser so invalid auth returns 401, not a body-parse 400
+    app.use(authMiddleware(apiKey));
+    // Body parser for downstream routes
+    app.use(express.json());
     // MCP protocol sessions by session ID
     const sessions = new Map();
-    app.use(authMiddleware(apiKey));
     // Streamable HTTP transport for MCP protocol
     app.post('/mcp/v1/protocol', async (req, res) => {
         const sessionId = req.headers['mcp-session-id'];

@@ -6,7 +6,8 @@ export class SendCoreClient {
         this.baseUrl = config.apiUrl.replace(/\/+$/, '');
     }
     async request(method, path, body) {
-        const url = `${this.baseUrl}${path}`;
+        const normalizedPath = path.startsWith('/api/') ? path : `/api/v1${path}`;
+        const url = `${this.baseUrl}${normalizedPath}`;
         const headers = {
             'Content-Type': 'application/json',
             'x-api-key': this.apiKey,
