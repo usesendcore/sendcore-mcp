@@ -11,7 +11,7 @@ export function createAudienceRoutes(client: SendCoreClient): Router {
         res.status(400).json({ error: 'name is required' });
         return;
       }
-      const result = await client.post('/organizations/audience/lists', { name });
+      const result = await client.post('/api/v1/organizations/audience/lists', { name });
       res.json(result);
     } catch (err: any) {
       res.status(500).json({ error: err.message });
@@ -25,7 +25,7 @@ export function createAudienceRoutes(client: SendCoreClient): Router {
         res.status(400).json({ error: 'email and listId are required' });
         return;
       }
-      const result = await client.post('/organizations/audience/contacts', { email, firstName, lastName, listIds: [listId] });
+      const result = await client.post('/api/v1/organizations/audience/contacts', { email, firstName, lastName, listIds: [listId] });
       res.json(result);
     } catch (err: any) {
       res.status(500).json({ error: err.message });

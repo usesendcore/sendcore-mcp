@@ -12,7 +12,7 @@ export function createEmailRoutes(client) {
                 res.status(400).json({ error: 'to is required' });
                 return;
             }
-            const result = await client.post('/emails/send', { from, to, subject, html, text, cc, bcc, replyTo, tags });
+            const result = await client.post('/api/v1/emails/send', { from, to, subject, html, text, cc, bcc, replyTo, tags });
             res.json(result);
         }
         catch (err) {
@@ -22,7 +22,7 @@ export function createEmailRoutes(client) {
     router.get('/logs', async (req, res) => {
         try {
             const { page, limit } = req.query;
-            const result = await client.get(`/emails/logs?page=${page || 1}&limit=${limit || 20}`);
+            const result = await client.get(`/api/v1/emails/logs?page=${page || 1}&limit=${limit || 20}`);
             res.json(result);
         }
         catch (err) {

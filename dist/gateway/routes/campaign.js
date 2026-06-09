@@ -8,7 +8,7 @@ export function createCampaignRoutes(client) {
                 res.status(400).json({ error: 'name is required' });
                 return;
             }
-            const result = await client.post('/organizations/broadcasts', { name, subject, content, listIds });
+            const result = await client.post('/api/v1/organizations/broadcasts', { name, subject, content, listIds });
             res.json(result);
         }
         catch (err) {
@@ -17,7 +17,7 @@ export function createCampaignRoutes(client) {
     });
     router.post('/:id/send', async (req, res) => {
         try {
-            const result = await client.post(`/organizations/broadcasts/${req.params.id}/send`);
+            const result = await client.post(`/api/v1/organizations/broadcasts/${req.params.id}/send`);
             res.json(result);
         }
         catch (err) {

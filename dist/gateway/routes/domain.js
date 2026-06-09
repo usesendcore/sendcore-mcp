@@ -3,7 +3,7 @@ export function createDomainRoutes(client) {
     const router = Router();
     router.get('/list', async (_req, res) => {
         try {
-            const result = await client.get('/domains');
+            const result = await client.get('/api/v1/domains');
             res.json(result);
         }
         catch (err) {
@@ -17,7 +17,7 @@ export function createDomainRoutes(client) {
                 res.status(400).json({ error: 'domain is required' });
                 return;
             }
-            const result = await client.post('/domains', { name: domain });
+            const result = await client.post('/api/v1/domains', { name: domain });
             res.json(result);
         }
         catch (err) {
@@ -26,7 +26,7 @@ export function createDomainRoutes(client) {
     });
     router.get('/:id/dns', async (req, res) => {
         try {
-            const result = await client.get(`/domains/${req.params.id}/dns`);
+            const result = await client.get(`/api/v1/domains/${req.params.id}/dns`);
             res.json(result);
         }
         catch (err) {
