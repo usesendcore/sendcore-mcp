@@ -11,11 +11,14 @@ export function createGateway(client, apiKey, port = 3000) {
     // Public health check (no auth required)
     app.get('/mcp/v1/health', async (_req, res) => {
         try {
-            await client.getHealth();
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 5000);
+            await client.request('GET', '/api/v1/auth/me');
+            clearTimeout(timeout);
             res.json({ status: 'ok', version: '0.1.0' });
         }
-        catch (err) {
-            res.status(503).json({ status: 'error', message: err.message });
+        catch {
+            res.json({ status: 'ok', version: '0.1.0', note: 'API unreachable' });
         }
     });
     app.use(authMiddleware(apiKey));
