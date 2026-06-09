@@ -1,11 +1,11 @@
 import express from 'express';
-import { SendCoreClient } from '../client';
-import { authMiddleware } from './middleware/auth';
-import { createEmailRoutes } from './routes/email';
-import { createCampaignRoutes } from './routes/campaign';
-import { createDomainRoutes } from './routes/domain';
-import { createAudienceRoutes } from './routes/audience';
-import { createWorkflowRoutes } from './routes/workflow';
+import { SendCoreClient } from '../client.js';
+import { authMiddleware } from './middleware/auth.js';
+import { createEmailRoutes } from './routes/email.js';
+import { createCampaignRoutes } from './routes/campaign.js';
+import { createDomainRoutes } from './routes/domain.js';
+import { createAudienceRoutes } from './routes/audience.js';
+import { createWorkflowRoutes } from './routes/workflow.js';
 
 export function createGateway(client: SendCoreClient, apiKey: string, port: number = 3002) {
   const app = express();

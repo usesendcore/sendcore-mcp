@@ -6,8 +6,8 @@ import {
 } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 import { zodToJsonSchema } from 'zod-to-json-schema';
-import { SendCoreClient } from '../client';
-import { allTools, McpTool } from './tools';
+import { SendCoreClient } from '../client.js';
+import { allTools, McpTool } from './tools.js';
 
 export async function startMcpServer(client: SendCoreClient) {
   const server = new Server(

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { SendCoreClient } from '../client';
+import { SendCoreClient } from '../client.js';
 
 export interface McpTool {
   name: string;

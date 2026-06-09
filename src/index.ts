@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 
-import { SendCoreClient } from './client';
-import { createGateway } from './gateway/index';
-import { startMcpServer } from './mcp/server';
+import { SendCoreClient } from './client.js';
+import { createGateway } from './gateway/index.js';
+import { startMcpServer } from './mcp/server.js';
 
 const API_KEY = process.env.SENDCORE_API_KEY || '';
 const API_URL = process.env.SENDCORE_API_URL || 'https://api.usesendcore.com';

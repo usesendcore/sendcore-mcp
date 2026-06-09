@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { SendCoreClient } from '../../client';
+import { SendCoreClient } from '../../client.js';
 
 export function createEmailRoutes(client: SendCoreClient): Router {
   const router = Router();
