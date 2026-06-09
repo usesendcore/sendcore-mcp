@@ -17,10 +17,17 @@ declare global {
 
 export function authMiddleware(apiKey: string) {
   return (req: Request, res: Response, next: NextFunction): void => {
-    const key = req.headers[API_KEY_HEADER] as string;
+    let key = req.headers['x-api-key'] as string;
 
     if (!key) {
-      res.status(401).json({ error: 'Missing x-api-key header' });
+      const authHeader = req.headers['authorization'] as string;
+      if (authHeader?.startsWith('Bearer ')) {
+        key = authHeader.slice(7);
+      }
+    }
+
+    if (!key) {
+      res.status(401).json({ error: 'Missing API key — send via x-api-key header or Authorization: Bearer <key>' });
       return;
     }
 

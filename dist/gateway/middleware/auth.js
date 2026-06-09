@@ -1,9 +1,15 @@
 const API_KEY_HEADER = 'x-api-key';
 export function authMiddleware(apiKey) {
     return (req, res, next) => {
-        const key = req.headers[API_KEY_HEADER];
+        let key = req.headers['x-api-key'];
         if (!key) {
-            res.status(401).json({ error: 'Missing x-api-key header' });
+            const authHeader = req.headers['authorization'];
+            if (authHeader?.startsWith('Bearer ')) {
+                key = authHeader.slice(7);
+            }
+        }
+        if (!key) {
+            res.status(401).json({ error: 'Missing API key — send via x-api-key header or Authorization: Bearer <key>' });
             return;
         }
         if (key !== apiKey) {
