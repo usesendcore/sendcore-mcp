@@ -1,0 +1,34 @@
+{
+  "name": "sendcore-mcp",
+  "version": "0.1.2",
+  "description": "MCP server for SendCore — email infrastructure for AI agents and applications",
+  "type": "module",
+  "main": "dist/index.js",
+  "bin": {
+    "sendcore-mcp": "./dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "tsx watch src/index.ts",
+    "gateway": "tsx src/index.ts --gateway-only",
+    "mcp": "tsx src/index.ts --mcp-only"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.7.0",
+    "express": "^4.21.0",
+    "zod": "^3.23.0",
+    "zod-to-json-schema": "^3.23.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  },
+  "keywords": ["sendcore", "mcp", "email", "ai", "model-context-protocol"],
+  "license": "MIT"
+}

@@ -1,0 +1,13 @@
+export interface GatewayConfig {
+    apiKey: string;
+    apiUrl: string;
+}
+export declare class SendCoreClient {
+    private apiKey;
+    private baseUrl;
+    constructor(config: GatewayConfig);
+    request(method: string, path: string, body?: unknown): Promise<any>;
+    get(path: string): Promise<any>;
+    post(path: string, body?: unknown): Promise<any>;
+}
+//# sourceMappingURL=client.d.ts.map
