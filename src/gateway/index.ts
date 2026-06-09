@@ -7,7 +7,7 @@ import { createDomainRoutes } from './routes/domain.js';
 import { createAudienceRoutes } from './routes/audience.js';
 import { createWorkflowRoutes } from './routes/workflow.js';
 
-export function createGateway(client: SendCoreClient, apiKey: string, port: number = 3002) {
+export function createGateway(client: SendCoreClient, apiKey: string, port: number = 3000) {
   const app = express();
 
   app.use(express.json());

@@ -6,7 +6,7 @@ import { startMcpServer } from './mcp/server.js';
 
 const API_KEY = process.env.SENDCORE_API_KEY || '';
 const API_URL = process.env.SENDCORE_API_URL || 'https://api.usesendcore.com';
-const GATEWAY_PORT = parseInt(process.env.GATEWAY_PORT || '3002', 10);
+const GATEWAY_PORT = parseInt(process.env.GATEWAY_PORT || '3000', 10);
 
 async function main() {
   if (!API_KEY) {
