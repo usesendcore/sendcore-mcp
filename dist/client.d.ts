@@ -9,5 +9,8 @@ export declare class SendCoreClient {
     request(method: string, path: string, body?: unknown): Promise<any>;
     get(path: string): Promise<any>;
     post(path: string, body?: unknown): Promise<any>;
+    getHealth(): Promise<{
+        status: string;
+    }>;
 }
 //# sourceMappingURL=client.d.ts.map

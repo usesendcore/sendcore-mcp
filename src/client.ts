@@ -41,4 +41,16 @@ export class SendCoreClient {
   post(path: string, body?: unknown) {
     return this.request('POST', path, body);
   }
+
+  async getHealth(): Promise<{ status: string }> {
+    const url = `${this.baseUrl}/api/v1/auth/me`;
+    const res = await fetch(url, {
+      method: 'GET',
+      headers: { 'x-api-key': this.apiKey },
+    });
+    if (!res.ok) {
+      throw new Error(`Health check failed: ${res.status}`);
+    }
+    return { status: 'ok' };
+  }
 }

@@ -28,5 +28,16 @@ export class SendCoreClient {
     post(path, body) {
         return this.request('POST', path, body);
     }
+    async getHealth() {
+        const url = `${this.baseUrl}/api/v1/auth/me`;
+        const res = await fetch(url, {
+            method: 'GET',
+            headers: { 'x-api-key': this.apiKey },
+        });
+        if (!res.ok) {
+            throw new Error(`Health check failed: ${res.status}`);
+        }
+        return { status: 'ok' };
+    }
 }
 //# sourceMappingURL=client.js.map

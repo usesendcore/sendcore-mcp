@@ -19,8 +19,13 @@ export function createGateway(client: SendCoreClient, apiKey: string, port: numb
   app.use('/mcp/v1/audience', createAudienceRoutes(client));
   app.use('/mcp/v1/workflow', createWorkflowRoutes(client));
 
-  app.get('/mcp/v1/health', (_req, res) => {
-    res.json({ status: 'ok', version: '0.1.0' });
+  app.get('/mcp/v1/health', async (_req, res) => {
+    try {
+      await client.getHealth();
+      res.json({ status: 'ok', version: '0.1.0' });
+    } catch (err: any) {
+      res.status(503).json({ status: 'error', message: err.message });
+    }
   });
 
   return new Promise<void>((resolve) => {
