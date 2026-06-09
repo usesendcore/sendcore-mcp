@@ -11,14 +11,8 @@ export function createGateway(client: SendCoreClient, apiKey: string, port: numb
   const app = express();
 
   app.use(express.json());
-  app.use(authMiddleware(apiKey));
 
-  app.use('/mcp/v1/email', createEmailRoutes(client));
-  app.use('/mcp/v1/campaign', createCampaignRoutes(client));
-  app.use('/mcp/v1/domain', createDomainRoutes(client));
-  app.use('/mcp/v1/audience', createAudienceRoutes(client));
-  app.use('/mcp/v1/workflow', createWorkflowRoutes(client));
-
+  // Public health check (no auth required)
   app.get('/mcp/v1/health', async (_req, res) => {
     try {
       await client.getHealth();
@@ -27,6 +21,14 @@ export function createGateway(client: SendCoreClient, apiKey: string, port: numb
       res.status(503).json({ status: 'error', message: err.message });
     }
   });
+
+  app.use(authMiddleware(apiKey));
+
+  app.use('/mcp/v1/email', createEmailRoutes(client));
+  app.use('/mcp/v1/campaign', createCampaignRoutes(client));
+  app.use('/mcp/v1/domain', createDomainRoutes(client));
+  app.use('/mcp/v1/audience', createAudienceRoutes(client));
+  app.use('/mcp/v1/workflow', createWorkflowRoutes(client));
 
   return new Promise<void>((resolve) => {
     app.listen(port, () => {
