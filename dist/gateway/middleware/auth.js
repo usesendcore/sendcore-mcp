@@ -9,7 +9,10 @@ export function authMiddleware(apiKey) {
             }
         }
         if (!key) {
-            res.status(401).json({ error: 'Missing API key — send via x-api-key header or Authorization: Bearer <key>' });
+            key = req.query.api_key;
+        }
+        if (!key) {
+            res.status(401).json({ error: 'Missing API key — send via x-api-key header, Authorization: Bearer <key>, or ?api_key=<key>' });
             return;
         }
         if (key !== apiKey) {

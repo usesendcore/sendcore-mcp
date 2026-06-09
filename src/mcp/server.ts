@@ -9,7 +9,7 @@ import { zodToJsonSchema } from 'zod-to-json-schema';
 import { SendCoreClient } from '../client.js';
 import { allTools, McpTool } from './tools.js';
 
-export async function startMcpServer(client: SendCoreClient) {
+export function createMcpServer(client: SendCoreClient): Server {
   const server = new Server(
     {
       name: '@sendcore/mcp-server',
@@ -64,6 +64,11 @@ export async function startMcpServer(client: SendCoreClient) {
     }
   });
 
+  return server;
+}
+
+export async function startMcpServer(client: SendCoreClient) {
+  const server = createMcpServer(client);
   const transport = new StdioServerTransport();
   await server.connect(transport);
   console.error('[sendcore-mcp] MCP server running on stdio');

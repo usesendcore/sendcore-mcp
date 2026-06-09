@@ -3,7 +3,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { ListToolsRequestSchema, CallToolRequestSchema, } from '@modelcontextprotocol/sdk/types.js';
 import { zodToJsonSchema } from 'zod-to-json-schema';
 import { allTools } from './tools.js';
-export async function startMcpServer(client) {
+export function createMcpServer(client) {
     const server = new Server({
         name: '@sendcore/mcp-server',
         version: '0.1.0',
@@ -50,6 +50,10 @@ export async function startMcpServer(client) {
             };
         }
     });
+    return server;
+}
+export async function startMcpServer(client) {
+    const server = createMcpServer(client);
     const transport = new StdioServerTransport();
     await server.connect(transport);
     console.error('[sendcore-mcp] MCP server running on stdio');

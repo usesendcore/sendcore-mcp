@@ -1,11 +1,21 @@
 import express from 'express';
+import { randomUUID } from 'node:crypto';
+import { Server } from '@modelcontextprotocol/sdk/server/index.js';
+import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
+import { isInitializeRequest } from '@modelcontextprotocol/sdk/types.js';
 import { SendCoreClient } from '../client.js';
+import { createMcpServer } from '../mcp/server.js';
 import { authMiddleware } from './middleware/auth.js';
 import { createEmailRoutes } from './routes/email.js';
 import { createCampaignRoutes } from './routes/campaign.js';
 import { createDomainRoutes } from './routes/domain.js';
 import { createAudienceRoutes } from './routes/audience.js';
 import { createWorkflowRoutes } from './routes/workflow.js';
+
+interface McpSession {
+  transport: StreamableHTTPServerTransport;
+  server: Server;
+}
 
 export function createGateway(client: SendCoreClient, apiKey: string, port: number = 3000) {
   const app = express();
@@ -25,8 +35,92 @@ export function createGateway(client: SendCoreClient, apiKey: string, port: numb
     }
   });
 
+  // MCP protocol sessions by session ID
+  const sessions = new Map<string, McpSession>();
+
   app.use(authMiddleware(apiKey));
 
+  // Streamable HTTP transport for MCP protocol
+  app.post('/mcp/v1/protocol', async (req, res) => {
+    const sessionId = req.headers['mcp-session-id'] as string | undefined;
+
+    try {
+      let transport: StreamableHTTPServerTransport;
+      let server: Server;
+
+      if (sessionId && sessions.has(sessionId)) {
+        // Existing session
+        const session = sessions.get(sessionId)!;
+        transport = session.transport;
+        server = session.server;
+      } else if (!sessionId && isInitializeRequest(req.body)) {
+        // New session
+        transport = new StreamableHTTPServerTransport({
+          sessionIdGenerator: () => randomUUID(),
+          onsessioninitialized: (sid) => {
+            sessions.set(sid, { transport, server });
+          },
+        });
+
+        server = createMcpServer(client);
+
+        transport.onclose = () => {
+          const sid = transport.sessionId;
+          if (sid && sessions.has(sid)) {
+            sessions.delete(sid);
+          }
+        };
+
+        await server.connect(transport);
+      } else {
+        res.status(400).json({
+          jsonrpc: '2.0',
+          error: { code: -32000, message: 'No valid session ID' },
+          id: null,
+        });
+        return;
+      }
+
+      await transport.handleRequest(req as any, res, req.body);
+    } catch (err: any) {
+      console.error('[sendcore-mcp] MCP protocol error:', err);
+      if (!res.headersSent) {
+        res.status(500).json({
+          jsonrpc: '2.0',
+          error: { code: -32603, message: 'Internal server error' },
+          id: null,
+        });
+      }
+    }
+  });
+
+  // SSE stream for receiving notifications
+  app.get('/mcp/v1/protocol', async (req, res) => {
+    const sessionId = req.headers['mcp-session-id'] as string | undefined;
+
+    if (!sessionId || !sessions.has(sessionId)) {
+      res.status(400).send('Invalid or missing session ID');
+      return;
+    }
+
+    const transport = sessions.get(sessionId)!.transport;
+    await transport.handleRequest(req as any, res);
+  });
+
+  // Session termination
+  app.delete('/mcp/v1/protocol', async (req, res) => {
+    const sessionId = req.headers['mcp-session-id'] as string | undefined;
+
+    if (!sessionId || !sessions.has(sessionId)) {
+      res.status(400).send('Invalid or missing session ID');
+      return;
+    }
+
+    const transport = sessions.get(sessionId)!.transport;
+    await transport.handleRequest(req as any, res);
+  });
+
+  // REST API routes
   app.use('/mcp/v1/email', createEmailRoutes(client));
   app.use('/mcp/v1/campaign', createCampaignRoutes(client));
   app.use('/mcp/v1/domain', createDomainRoutes(client));
