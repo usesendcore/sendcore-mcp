@@ -161,6 +161,100 @@ export const pauseWorkflowTool: McpTool = {
   },
 };
 
+// ─── Agent Inbox Tools ─────────────────────────
+
+export const createInboxTool: McpTool = {
+  name: 'create_inbox',
+  description: 'Create a new agent inbox. Returns an email address that your AI agent can receive email at. Optionally set a webhook URL to be notified of incoming email.',
+  parameters: z.object({
+    displayName: z.string().optional().describe('Human-friendly name for this inbox'),
+    webhookUrl: z.string().url().optional().describe('URL to receive POST webhooks when email arrives'),
+  }),
+  async execute(client, args) {
+    return client.post('/agent-inboxes', args);
+  },
+};
+
+export const listInboxesTool: McpTool = {
+  name: 'list_inboxes',
+  description: 'List all agent inboxes with their email addresses and configuration.',
+  parameters: z.object({}),
+  async execute(client) {
+    return client.get('/agent-inboxes');
+  },
+};
+
+export const deleteInboxTool: McpTool = {
+  name: 'delete_inbox',
+  description: 'Delete an agent inbox and all its stored emails.',
+  parameters: z.object({
+    inboxId: z.string().describe('Inbox ID to delete'),
+  }),
+  async execute(client, args) {
+    return client.delete(`/agent-inboxes/${args.inboxId}`);
+  },
+};
+
+export const readEmailsTool: McpTool = {
+  name: 'read_emails',
+  description: 'Read emails received by an agent inbox. Returns sender, subject, body, and any extracted OTP/verification codes.',
+  parameters: z.object({
+    inboxId: z.string().describe('Inbox ID to read emails from'),
+    page: z.number().optional().describe('Page number (default 1)'),
+    limit: z.number().optional().describe('Results per page (default 20, max 100)'),
+  }),
+  async execute(client, args) {
+    return client.get(`/agent-inboxes/${args.inboxId}/emails?page=${args.page || 1}&limit=${args.limit || 20}`);
+  },
+};
+
+export const getEmailTool: McpTool = {
+  name: 'get_email',
+  description: 'Get a single email by its ID, including full body content and any attachments.',
+  parameters: z.object({
+    inboxId: z.string().describe('Inbox ID'),
+    emailId: z.string().describe('Email ID to retrieve'),
+  }),
+  async execute(client, args) {
+    return client.get(`/agent-inboxes/${args.inboxId}/emails/${args.emailId}`);
+  },
+};
+
+export const extractOtpTool: McpTool = {
+  name: 'extract_otp',
+  description: 'Search an agent inbox for the latest verification code (OTP, 2FA, magic link, etc.) from a specific sender. Useful for automated account verification flows.',
+  parameters: z.object({
+    inboxId: z.string().describe('Inbox ID to search'),
+    fromAddress: z.string().optional().describe('Filter by sender email address'),
+  }),
+  async execute(client, args) {
+    const result = await client.get(`/agent-inboxes/${args.inboxId}/emails?limit=20`);
+    const emails = result.emails || result || [];
+    const filtered = args.fromAddress
+      ? emails.filter((e: any) => e.fromAddress?.toLowerCase().includes((args.fromAddress as string).toLowerCase()))
+      : emails;
+    const withOtp = filtered.filter((e: any) => e.parsedOtp);
+    if (withOtp.length === 0) return { found: false, message: 'No OTP found in recent emails' };
+    const latest = withOtp[0];
+    return { found: true, code: latest.parsedOtp, from: latest.fromAddress, subject: latest.subject, receivedAt: latest.receivedAt };
+  },
+};
+
+export const sendAsAgentTool: McpTool = {
+  name: 'send_as_agent',
+  description: 'Send an email FROM an agent inbox. The recipient sees the inbox email address as the sender. Useful for two-way conversations where the agent needs to reply under its own identity.',
+  parameters: z.object({
+    inboxId: z.string().describe('Inbox ID to send from'),
+    to: z.union([z.string().email(), z.array(z.string().email())]).describe('Recipient email address(es)'),
+    subject: z.string().describe('Email subject line'),
+    body: z.string().describe('Email body (plain text or HTML)'),
+    inReplyTo: z.string().optional().describe('Email ID this is replying to (maintains conversation thread)'),
+  }),
+  async execute(client, args) {
+    return client.post(`/agent-inboxes/${args.inboxId}/send`, args);
+  },
+};
+
 export const allTools: McpTool[] = [
   sendEmailTool,
   emailLogsTool,
@@ -174,4 +268,11 @@ export const allTools: McpTool[] = [
   listWorkflowsTool,
   activateWorkflowTool,
   pauseWorkflowTool,
+  createInboxTool,
+  listInboxesTool,
+  deleteInboxTool,
+  readEmailsTool,
+  getEmailTool,
+  extractOtpTool,
+  sendAsAgentTool,
 ];

@@ -43,6 +43,14 @@ export class SendCoreClient {
     return this.request('POST', path, body);
   }
 
+  put(path: string, body?: unknown) {
+    return this.request('PUT', path, body);
+  }
+
+  delete(path: string) {
+    return this.request('DELETE', path);
+  }
+
   async getHealth(): Promise<{ status: string }> {
     const url = `${this.baseUrl}/api/v1/auth/me`;
     const res = await fetch(url, {
