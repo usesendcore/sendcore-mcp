@@ -197,14 +197,19 @@ export const deleteInboxTool: McpTool = {
 
 export const readEmailsTool: McpTool = {
   name: 'read_emails',
-  description: 'Read emails received by an agent inbox. Returns sender, subject, body, and any extracted OTP/verification codes.',
+  description: 'Read emails received by an agent inbox. Returns sender, subject, body, and any extracted OTP/verification codes. Optionally search by meaning.',
   parameters: z.object({
     inboxId: z.string().describe('Inbox ID to read emails from'),
     page: z.number().optional().describe('Page number (default 1)'),
     limit: z.number().optional().describe('Results per page (default 20, max 100)'),
+    search: z.string().optional().describe('Semantic search query — find emails by meaning, not just keywords'),
   }),
   async execute(client, args) {
-    return client.get(`/agent-inboxes/${args.inboxId}/emails?page=${args.page || 1}&limit=${args.limit || 20}`);
+    const params = new URLSearchParams();
+    params.set('page', String(args.page || 1));
+    params.set('limit', String(args.limit || 20));
+    if (args.search) params.set('search', args.search as string);
+    return client.get(`/agent-inboxes/${args.inboxId}/emails?${params.toString()}`);
   },
 };
 
@@ -248,10 +253,47 @@ export const sendAsAgentTool: McpTool = {
     to: z.union([z.string().email(), z.array(z.string().email())]).describe('Recipient email address(es)'),
     subject: z.string().describe('Email subject line'),
     body: z.string().describe('Email body (plain text or HTML)'),
-    inReplyTo: z.string().optional().describe('Email ID this is replying to (maintains conversation thread)'),
+    threadId: z.string().optional().describe('Thread ID to attach this reply to (maintains conversation continuity)'),
   }),
   async execute(client, args) {
     return client.post(`/agent-inboxes/${args.inboxId}/send`, args);
+  },
+};
+
+export const listThreadsTool: McpTool = {
+  name: 'list_threads',
+  description: 'List conversation threads in an agent inbox. Each thread groups related emails. Shows subject, message count, last activity, and read status.',
+  parameters: z.object({
+    inboxId: z.string().describe('Inbox ID'),
+    page: z.number().optional().describe('Page number (default 1)'),
+    limit: z.number().optional().describe('Results per page (default 20, max 100)'),
+  }),
+  async execute(client, args) {
+    return client.get(`/agent-inboxes/${args.inboxId}/threads?page=${args.page || 1}&limit=${args.limit || 20}`);
+  },
+};
+
+export const getThreadTool: McpTool = {
+  name: 'get_thread',
+  description: 'Get a full conversation thread with all its emails, chronologically ordered. Use threadId from list_threads.',
+  parameters: z.object({
+    inboxId: z.string().describe('Inbox ID'),
+    threadId: z.string().describe('Thread ID to retrieve'),
+  }),
+  async execute(client, args) {
+    return client.get(`/agent-inboxes/${args.inboxId}/threads/${args.threadId}`);
+  },
+};
+
+export const markEmailReadTool: McpTool = {
+  name: 'mark_email_read',
+  description: 'Mark an email as read in an agent inbox.',
+  parameters: z.object({
+    inboxId: z.string().describe('Inbox ID'),
+    emailId: z.string().describe('Email ID to mark as read'),
+  }),
+  async execute(client, args) {
+    return client.post(`/agent-inboxes/${args.inboxId}/emails/${args.emailId}/read`);
   },
 };
 
@@ -275,4 +317,7 @@ export const allTools: McpTool[] = [
   getEmailTool,
   extractOtpTool,
   sendAsAgentTool,
+  listThreadsTool,
+  getThreadTool,
+  markEmailReadTool,
 ];

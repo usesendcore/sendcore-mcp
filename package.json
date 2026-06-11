@@ -1,6 +1,6 @@
 {
   "name": "sendcore-mcp",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "MCP server for SendCore — email infrastructure for AI agents and applications",
   "type": "module",
   "main": "dist/index.js",
