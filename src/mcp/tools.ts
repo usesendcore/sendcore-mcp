@@ -297,6 +297,181 @@ export const markEmailReadTool: McpTool = {
   },
 };
 
+// ─── Full Workflow Management ───────────────────
+
+export const createWorkflowTool: McpTool = {
+  name: 'create_workflow',
+  description: 'Create a new automation workflow. Supports triggers: contact.created, contact.updated, audience.joined, email.opened, email.clicked, email.bounced, broadcast.completed, schedule, manual, webhook.',
+  parameters: z.object({
+    name: z.string().describe('Workflow name'),
+    description: z.string().optional().describe('Optional description'),
+    triggerType: z.enum(['contact.created', 'contact.updated', 'audience.joined', 'email.opened', 'email.clicked', 'email.bounced', 'broadcast.completed', 'schedule', 'manual', 'webhook']).describe('Trigger type'),
+    triggerConfig: z.record(z.any()).optional().describe('Trigger configuration object (e.g. { cron: "0 9 * * 1" } for schedule)'),
+    steps: z.array(z.object({
+      type: z.enum(['send_email', 'send_template', 'wait', 'condition', 'ai_generate', 'api_request', 'add_to_list', 'remove_from_list', 'update_contact', 'trigger_webhook', 'end']).describe('Step type'),
+      config: z.record(z.any()).describe('Step configuration'),
+      label: z.string().optional().describe('Optional label for the step'),
+      order: z.number().optional().describe('Step order (0-based)'),
+    })).optional().describe('Optional initial steps'),
+  }),
+  async execute(client, args) {
+    const body: any = {
+      name: args.name,
+      description: args.description,
+      triggerType: args.triggerType,
+    };
+    if (args.triggerConfig) body.triggerConfig = args.triggerConfig;
+    if (args.steps) body.steps = args.steps;
+    return client.post('/organizations/workflows', body);
+  },
+};
+
+export const getWorkflowTool: McpTool = {
+  name: 'get_workflow',
+  description: 'Get a single workflow by ID, including all its steps.',
+  parameters: z.object({
+    workflowId: z.string().describe('Workflow ID'),
+  }),
+  async execute(client, args) {
+    return client.get(`/organizations/workflows/${args.workflowId}`);
+  },
+};
+
+export const updateWorkflowTool: McpTool = {
+  name: 'update_workflow',
+  description: 'Update a workflow name, description, trigger type/configuration, or edges.',
+  parameters: z.object({
+    workflowId: z.string().describe('Workflow ID'),
+    name: z.string().optional().describe('New name'),
+    description: z.string().optional().describe('New description'),
+    triggerType: z.enum(['contact.created', 'contact.updated', 'audience.joined', 'email.opened', 'email.clicked', 'email.bounced', 'broadcast.completed', 'schedule', 'manual', 'webhook']).optional().describe('Trigger type'),
+    triggerConfig: z.record(z.any()).optional().describe('Trigger configuration'),
+  }),
+  async execute(client, args) {
+    const { workflowId, ...body } = args;
+    return client.put(`/organizations/workflows/${workflowId}`, body);
+  },
+};
+
+export const deleteWorkflowTool: McpTool = {
+  name: 'delete_workflow',
+  description: 'Delete a workflow and all its executions and steps.',
+  parameters: z.object({
+    workflowId: z.string().describe('Workflow ID to delete'),
+  }),
+  async execute(client, args) {
+    return client.delete(`/organizations/workflows/${args.workflowId}`);
+  },
+};
+
+export const testWorkflowTool: McpTool = {
+  name: 'test_workflow',
+  description: 'Test-run a workflow immediately. Optionally provide a contact ID to run against. Returns the execution object.',
+  parameters: z.object({
+    workflowId: z.string().describe('Workflow ID'),
+    contactId: z.string().optional().describe('Contact ID to run the workflow against'),
+  }),
+  async execute(client, args) {
+    const body: any = {};
+    if (args.contactId) body.contactId = args.contactId;
+    return client.post(`/organizations/workflows/${args.workflowId}/test`, body);
+  },
+};
+
+// ─── Step Management ─────────────────────────────
+
+export const addStepTool: McpTool = {
+  name: 'add_step',
+  description: 'Add a new step to a workflow. Steps execute in order. Types: send_email, send_template, wait, condition, ai_generate, api_request, add_to_list, remove_from_list, update_contact, trigger_webhook, end.',
+  parameters: z.object({
+    workflowId: z.string().describe('Workflow ID'),
+    type: z.enum(['send_email', 'send_template', 'wait', 'condition', 'ai_generate', 'api_request', 'add_to_list', 'remove_from_list', 'update_contact', 'trigger_webhook', 'end']).describe('Step type'),
+    config: z.record(z.any()).describe('Step configuration (varies by type)'),
+    label: z.string().optional().describe('Optional human-readable label'),
+    order: z.number().optional().describe('Step order (0-based). Appends to end if not specified'),
+  }),
+  async execute(client, args) {
+    const { workflowId, ...body } = args;
+    return client.post(`/organizations/workflows/${workflowId}/steps`, body);
+  },
+};
+
+export const updateStepTool: McpTool = {
+  name: 'update_step',
+  description: 'Update an existing step type, config, label, or order.',
+  parameters: z.object({
+    stepId: z.string().describe('Step ID to update'),
+    type: z.enum(['send_email', 'send_template', 'wait', 'condition', 'ai_generate', 'api_request', 'add_to_list', 'remove_from_list', 'update_contact', 'trigger_webhook', 'end']).optional().describe('New step type'),
+    config: z.record(z.any()).optional().describe('New step configuration'),
+    label: z.string().optional().describe('New label'),
+    order: z.number().optional().describe('New order position'),
+  }),
+  async execute(client, args) {
+    const { stepId, ...body } = args;
+    return client.put(`/organizations/workflows/steps/${stepId}`, body);
+  },
+};
+
+export const deleteStepTool: McpTool = {
+  name: 'delete_step',
+  description: 'Delete a step from a workflow.',
+  parameters: z.object({
+    stepId: z.string().describe('Step ID to delete'),
+  }),
+  async execute(client, args) {
+    return client.delete(`/organizations/workflows/steps/${args.stepId}`);
+  },
+};
+
+export const reorderStepsTool: McpTool = {
+  name: 'reorder_steps',
+  description: 'Reorder steps in a workflow by providing step IDs in the desired order.',
+  parameters: z.object({
+    workflowId: z.string().describe('Workflow ID'),
+    stepIds: z.array(z.string()).describe('Array of step IDs in the desired execution order'),
+  }),
+  async execute(client, args) {
+    return client.put(`/organizations/workflows/${args.workflowId}/steps/reorder`, { stepIds: args.stepIds });
+  },
+};
+
+// ─── Execution History ──────────────────────────
+
+export const listExecutionsTool: McpTool = {
+  name: 'list_executions',
+  description: 'Get execution history for a workflow. Shows status (RUNNING, COMPLETED, FAILED, PAUSED), timestamps, and current step.',
+  parameters: z.object({
+    workflowId: z.string().describe('Workflow ID'),
+  }),
+  async execute(client, args) {
+    return client.get(`/organizations/workflows/${args.workflowId}/executions`);
+  },
+};
+
+export const getExecutionTool: McpTool = {
+  name: 'get_execution',
+  description: 'Get detailed execution information including all step logs, inputs, outputs, and errors.',
+  parameters: z.object({
+    executionId: z.string().describe('Execution ID'),
+  }),
+  async execute(client, args) {
+    return client.get(`/organizations/workflows/executions/${args.executionId}`);
+  },
+};
+
+// ─── AI Workflow Generation ────────────────────
+
+export const aiGenerateWorkflowTool: McpTool = {
+  name: 'ai_generate_workflow',
+  description: 'Generate a complete workflow from a natural language description using AI. Describe what you want the workflow to do, and it will create the workflow with appropriate steps, triggers, and configuration.',
+  parameters: z.object({
+    prompt: z.string().describe('Natural language description of the workflow you want to create. E.g. "Send a welcome email when a contact joins an audience, wait 3 days, then send a follow-up if they haven\'t opened the first email."'),
+  }),
+  async execute(client, args) {
+    return client.post('/organizations/workflows/ai/generate', { prompt: args.prompt });
+  },
+};
+
 export const allTools: McpTool[] = [
   sendEmailTool,
   emailLogsTool,
@@ -308,8 +483,20 @@ export const allTools: McpTool[] = [
   createAudienceListTool,
   addContactTool,
   listWorkflowsTool,
+  createWorkflowTool,
+  getWorkflowTool,
+  updateWorkflowTool,
+  deleteWorkflowTool,
+  testWorkflowTool,
   activateWorkflowTool,
   pauseWorkflowTool,
+  addStepTool,
+  updateStepTool,
+  deleteStepTool,
+  reorderStepsTool,
+  listExecutionsTool,
+  getExecutionTool,
+  aiGenerateWorkflowTool,
   createInboxTool,
   listInboxesTool,
   deleteInboxTool,

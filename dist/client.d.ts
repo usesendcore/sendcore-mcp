@@ -9,6 +9,8 @@ export declare class SendCoreClient {
     request(method: string, path: string, body?: unknown): Promise<any>;
     get(path: string): Promise<any>;
     post(path: string, body?: unknown): Promise<any>;
+    put(path: string, body?: unknown): Promise<any>;
+    delete(path: string): Promise<any>;
     getHealth(): Promise<{
         status: string;
     }>;
