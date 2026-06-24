@@ -27,6 +27,7 @@ export function createMcpServer(client: SendCoreClient): Server {
       name: tool.name,
       description: tool.description,
       inputSchema: zodToJsonSchema(tool.parameters),
+      annotations: tool.annotations,
     })),
   }));
 
