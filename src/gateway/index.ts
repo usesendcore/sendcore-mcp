@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { isInitializeRequest } from '@modelcontextprotocol/sdk/types.js';
+import { mcpAuthMetadataRouter } from '@modelcontextprotocol/sdk/server/auth/router.js';
 import { SendCoreClient } from '../client.js';
 import { createMcpServer } from '../mcp/server.js';
 import { authMiddleware } from './middleware/auth.js';
@@ -16,7 +17,7 @@ import { createWorkflowRoutes } from './routes/workflow.js';
 interface McpSession {
   transport: StreamableHTTPServerTransport;
   server: Server;
-  client: SendCoreClient;
+  client?: SendCoreClient;
 }
 
 export function createGateway(apiUrl: string, port: number = 3000) {
@@ -38,6 +39,21 @@ export function createGateway(apiUrl: string, port: number = 3000) {
     message: { error: 'Too many requests — please slow down' },
   }));
 
+  // OAuth metadata endpoints (no auth required)
+  // Advertises to OpenAI and other MCP clients the auth server to use
+  app.use(mcpAuthMetadataRouter({
+    oauthMetadata: {
+      issuer: 'https://api.usesendcore.com',
+      authorization_endpoint: 'https://app.usesendcore.com/login',
+      token_endpoint: 'https://api.usesendcore.com/api/v1/auth/login',
+      response_types_supported: ['code'],
+      scopes_supported: ['email:send', 'email:logs', 'domain:*', 'campaign:*', 'audience:*', 'workflow:*'],
+    },
+    resourceServerUrl: new URL('https://mcp.usesendcore.com/mcp/v1/protocol'),
+    resourceName: 'SendCore MCP Server',
+    serviceDocumentationUrl: new URL('https://usesendcore.com/docs'),
+  }));
+
   // OpenAI MCP directory verification (no auth required)
   app.get('/.well-known/openai-apps-challenge', (_req, res) => {
     res.type('text/plain').send('tqVZjhZsFqoBmzUKjeIOZ04LKIxEKH5zSr8h6IyCXYI');
@@ -48,16 +64,14 @@ export function createGateway(apiUrl: string, port: number = 3000) {
     res.json({ status: 'ok', version: '0.1.0' });
   });
 
-  // Auth runs before body parser so invalid auth returns 401, not a body-parse 400
-  app.use(authMiddleware(apiUrl));
-
-  // Body parser for downstream routes
+  // Body parser for all routes
   app.use(express.json());
 
   // MCP protocol sessions by session ID
   const sessions = new Map<string, McpSession>();
 
-  // Streamable HTTP transport for MCP protocol
+  // Streamable HTTP transport for MCP protocol (no HTTP-level auth required)
+  // Authentication happens at the MCP protocol / tool level
   app.post('/mcp/v1/protocol', async (req, res) => {
     const sessionId = req.headers['mcp-session-id'] as string | undefined;
 
@@ -71,17 +85,9 @@ export function createGateway(apiUrl: string, port: number = 3000) {
         transport = session.transport;
         server = session.server;
       } else if (!sessionId && isInitializeRequest(req.body)) {
-        // New session — create a client scoped to this user's API key
+        // New session
         const apiKey = req.auth?.apiKey;
-        if (!apiKey) {
-          res.status(401).json({
-            jsonrpc: '2.0',
-            error: { code: -32001, message: 'Not authenticated' },
-            id: null,
-          });
-          return;
-        }
-        const client = new SendCoreClient({ apiKey, apiUrl });
+        const client = apiKey ? new SendCoreClient({ apiKey, apiUrl }) : undefined;
 
         transport = new StreamableHTTPServerTransport({
           sessionIdGenerator: () => randomUUID(),
@@ -148,12 +154,12 @@ export function createGateway(apiUrl: string, port: number = 3000) {
     await transport.handleRequest(req as any, res);
   });
 
-  // REST API routes
-  app.use('/mcp/v1/email', createEmailRoutes(apiUrl));
-  app.use('/mcp/v1/campaign', createCampaignRoutes(apiUrl));
-  app.use('/mcp/v1/domain', createDomainRoutes(apiUrl));
-  app.use('/mcp/v1/audience', createAudienceRoutes(apiUrl));
-  app.use('/mcp/v1/workflow', createWorkflowRoutes(apiUrl));
+  // REST API routes (auth required — each route creates a per-request client)
+  app.use('/mcp/v1/email', authMiddleware(apiUrl), createEmailRoutes(apiUrl));
+  app.use('/mcp/v1/campaign', authMiddleware(apiUrl), createCampaignRoutes(apiUrl));
+  app.use('/mcp/v1/domain', authMiddleware(apiUrl), createDomainRoutes(apiUrl));
+  app.use('/mcp/v1/audience', authMiddleware(apiUrl), createAudienceRoutes(apiUrl));
+  app.use('/mcp/v1/workflow', authMiddleware(apiUrl), createWorkflowRoutes(apiUrl));
 
   return new Promise<void>((resolve) => {
     app.listen(port, () => {

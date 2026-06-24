@@ -9,7 +9,7 @@ import { zodToJsonSchema } from 'zod-to-json-schema';
 import { SendCoreClient } from '../client.js';
 import { allTools, McpTool } from './tools.js';
 
-export function createMcpServer(client: SendCoreClient): Server {
+export function createMcpServer(client?: SendCoreClient): Server {
   const server = new Server(
     {
       name: '@sendcore/mcp-server',
@@ -32,6 +32,18 @@ export function createMcpServer(client: SendCoreClient): Server {
   }));
 
   server.setRequestHandler(CallToolRequestSchema, async (request) => {
+    if (!client) {
+      return {
+        content: [
+          {
+            type: 'text',
+            text: 'Authentication required. Provide your SendCore API key via the Authorization: Bearer <key> header or x-api-key header.',
+          },
+        ],
+        isError: true,
+      };
+    }
+
     const toolName = request.params.name;
     const args = request.params.arguments ?? {};
 
