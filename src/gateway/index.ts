@@ -37,6 +37,11 @@ export function createGateway(client: SendCoreClient, apiKey: string, port: numb
     message: { error: 'Too many requests — please slow down' },
   }));
 
+  // OpenAI MCP directory verification (no auth required)
+  app.get('/.well-known/openai-apps-challenge', (_req, res) => {
+    res.type('text/plain').send('tqVZjhZsFqoBmzUKjeIOZ04LKIxEKH5zSr8h6IyCXYI');
+  });
+
   // Public health check (no auth required)
   app.get('/mcp/v1/health', async (_req, res) => {
     try {
