@@ -1,11 +1,12 @@
 import { Router } from 'express';
 import { SendCoreClient } from '../../client.js';
 
-export function createDomainRoutes(client: SendCoreClient): Router {
+export function createDomainRoutes(apiUrl: string): Router {
   const router = Router();
 
-  router.get('/list', async (_req, res) => {
+  router.get('/list', async (req, res) => {
     try {
+      const client = new SendCoreClient({ apiKey: req.auth!.apiKey, apiUrl });
       const result = await client.get('/api/v1/domains');
       res.json(result);
     } catch (err: any) {
@@ -15,6 +16,7 @@ export function createDomainRoutes(client: SendCoreClient): Router {
 
   router.post('/add', async (req, res) => {
     try {
+      const client = new SendCoreClient({ apiKey: req.auth!.apiKey, apiUrl });
       const { domain } = req.body;
       if (!domain) {
         res.status(400).json({ error: 'domain is required' });
@@ -29,6 +31,7 @@ export function createDomainRoutes(client: SendCoreClient): Router {
 
   router.get('/:id/dns', async (req, res) => {
     try {
+      const client = new SendCoreClient({ apiKey: req.auth!.apiKey, apiUrl });
       const result = await client.get(`/api/v1/domains/${req.params.id}/dns`);
       res.json(result);
     } catch (err: any) {

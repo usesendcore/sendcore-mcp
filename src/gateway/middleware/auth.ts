@@ -3,8 +3,7 @@ import { Request, Response, NextFunction } from 'express';
 const API_KEY_HEADER = 'x-api-key';
 
 export interface AuthResult {
-  organizationId: string;
-  scopes: string[];
+  apiKey: string;
 }
 
 declare global {
@@ -15,8 +14,8 @@ declare global {
   }
 }
 
-export function authMiddleware(apiKey: string) {
-  return (req: Request, res: Response, next: NextFunction): void => {
+export function authMiddleware(apiUrl: string) {
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     let key = req.headers['x-api-key'] as string;
 
     if (!key) {
@@ -35,16 +34,24 @@ export function authMiddleware(apiKey: string) {
       return;
     }
 
-    if (key !== apiKey) {
-      res.status(401).json({ error: 'Invalid API key' });
+    // Validate the key by calling the SendCore API
+    try {
+      const url = `${apiUrl.replace(/\/+$/, '')}/api/v1/auth/me`;
+      const response = await fetch(url, {
+        method: 'GET',
+        headers: { 'x-api-key': key },
+      });
+
+      if (!response.ok) {
+        res.status(401).json({ error: 'Invalid API key' });
+        return;
+      }
+    } catch {
+      res.status(503).json({ error: 'Unable to validate API key — SendCore API unreachable' });
       return;
     }
 
-    req.auth = {
-      organizationId: 'gateway', // The gateway validates via the SendCore API
-      scopes: ['email:send', 'email:logs', 'domain:*', 'campaign:*', 'audience:*', 'workflow:*'],
-    } as AuthResult;
-
+    req.auth = { apiKey: key };
     next();
   };
 }

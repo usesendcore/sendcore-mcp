@@ -16,9 +16,10 @@ import { createWorkflowRoutes } from './routes/workflow.js';
 interface McpSession {
   transport: StreamableHTTPServerTransport;
   server: Server;
+  client: SendCoreClient;
 }
 
-export function createGateway(client: SendCoreClient, apiKey: string, port: number = 3000) {
+export function createGateway(apiUrl: string, port: number = 3000) {
   const app = express();
 
   // Security hardening
@@ -44,19 +45,11 @@ export function createGateway(client: SendCoreClient, apiKey: string, port: numb
 
   // Public health check (no auth required)
   app.get('/mcp/v1/health', async (_req, res) => {
-    try {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 5000);
-      await client.request('GET', '/api/v1/auth/me');
-      clearTimeout(timeout);
-      res.json({ status: 'ok', version: '0.1.0' });
-    } catch {
-      res.json({ status: 'ok', version: '0.1.0', note: 'API unreachable' });
-    }
+    res.json({ status: 'ok', version: '0.1.0' });
   });
 
   // Auth runs before body parser so invalid auth returns 401, not a body-parse 400
-  app.use(authMiddleware(apiKey));
+  app.use(authMiddleware(apiUrl));
 
   // Body parser for downstream routes
   app.use(express.json());
@@ -78,11 +71,22 @@ export function createGateway(client: SendCoreClient, apiKey: string, port: numb
         transport = session.transport;
         server = session.server;
       } else if (!sessionId && isInitializeRequest(req.body)) {
-        // New session
+        // New session — create a client scoped to this user's API key
+        const apiKey = req.auth?.apiKey;
+        if (!apiKey) {
+          res.status(401).json({
+            jsonrpc: '2.0',
+            error: { code: -32001, message: 'Not authenticated' },
+            id: null,
+          });
+          return;
+        }
+        const client = new SendCoreClient({ apiKey, apiUrl });
+
         transport = new StreamableHTTPServerTransport({
           sessionIdGenerator: () => randomUUID(),
           onsessioninitialized: (sid) => {
-            sessions.set(sid, { transport, server });
+            sessions.set(sid, { transport, server, client });
           },
         });
 
@@ -145,11 +149,11 @@ export function createGateway(client: SendCoreClient, apiKey: string, port: numb
   });
 
   // REST API routes
-  app.use('/mcp/v1/email', createEmailRoutes(client));
-  app.use('/mcp/v1/campaign', createCampaignRoutes(client));
-  app.use('/mcp/v1/domain', createDomainRoutes(client));
-  app.use('/mcp/v1/audience', createAudienceRoutes(client));
-  app.use('/mcp/v1/workflow', createWorkflowRoutes(client));
+  app.use('/mcp/v1/email', createEmailRoutes(apiUrl));
+  app.use('/mcp/v1/campaign', createCampaignRoutes(apiUrl));
+  app.use('/mcp/v1/domain', createDomainRoutes(apiUrl));
+  app.use('/mcp/v1/audience', createAudienceRoutes(apiUrl));
+  app.use('/mcp/v1/workflow', createWorkflowRoutes(apiUrl));
 
   return new Promise<void>((resolve) => {
     app.listen(port, () => {

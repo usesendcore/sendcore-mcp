@@ -1,0 +1,37 @@
+[
+  {
+    "id": 1,
+    "scenario": "Send a transactional email and verify it was logged",
+    "userPrompt": "Send a transactional email from welcome@yourdomain.com to test@example.com with subject 'Welcome to SendCore' and HTML body '<h1>Hello!</h1><p>Thanks for signing up.</p>'. After sending, check the email logs to confirm delivery.",
+    "toolsTriggered": "send_email, email_logs",
+    "expectedOutput": "send_email returns a success status with a message ID. email_logs shows the sent email in the recent log with recipient test@example.com, subject 'Welcome to SendCore', and a delivered or processing status."
+  },
+  {
+    "id": 2,
+    "scenario": "Add a sending domain and retrieve its DNS records",
+    "userPrompt": "Add a new sending domain called myapp.com to my account. Then get the DNS records I need to configure to verify it.",
+    "toolsTriggered": "add_domain, get_dns_records",
+    "expectedOutput": "add_domain returns the domain object with status 'PENDING' and a domain ID. get_dns_records returns an array of DNS records including SPF, DKIM, and DMARC records with their types, names, and values needed for domain verification."
+  },
+  {
+    "id": 3,
+    "scenario": "Create an audience list, add a contact, then create and send a campaign to them",
+    "userPrompt": "Create a new audience list called 'Newsletter Subscribers'. Add contact jane@example.com with first name Jane to that list. Then create a campaign called 'March Newsletter' with subject 'March Updates' and HTML content '<h1>March Newsletter</h1>'. Finally, send the campaign to the list.",
+    "toolsTriggered": "create_audience_list, add_contact, create_campaign, send_campaign",
+    "expectedOutput": "create_audience_list returns a list object with name 'Newsletter Subscribers' and a list ID. add_contact returns a contact object with email jane@example.com. create_campaign returns a campaign object as a draft with a campaign ID. send_campaign triggers the campaign send and returns a confirmation that the broadcast has been dispatched."
+  },
+  {
+    "id": 4,
+    "scenario": "Create and activate an automation workflow with steps, then verify it exists",
+    "userPrompt": "Create a workflow called 'Welcome Series' triggered when a contact joins an audience. Add two steps: first a 'send_email' step that sends a welcome email, then a 'wait' step that waits 3 days. Activate the workflow. Then list all workflows to confirm it's active.",
+    "toolsTriggered": "create_workflow, add_step, add_step, activate_workflow, list_workflows",
+    "expectedOutput": "create_workflow returns a workflow object with status 'DRAFT' and trigger type 'audience.joined'. add_step (first) returns a step for send_email, add_step (second) returns a step for wait with duration config. activate_workflow changes status to 'ACTIVE'. list_workflows shows the 'Welcome Series' workflow with ACTIVE status."
+  },
+  {
+    "id": 5,
+    "scenario": "Create an agent inbox, read received emails, extract an OTP, and reply as the agent",
+    "userPrompt": "Create a new agent inbox called 'Verification Bot'. List my inboxes to see it. Read emails from that inbox. Search for any verification codes or OTPs from noreply@bank.com. Then reply to the thread about the verification code confirming receipt.",
+    "toolsTriggered": "create_inbox, list_inboxes, read_emails, extract_otp, send_as_agent",
+    "expectedOutput": "create_inbox returns an inbox with display name 'Verification Bot' and an email address (e.g., bot@agents.usesendcore.com). list_inboxes returns all inboxes including the new one. read_emails returns email list with sender, subject, and body content. extract_otp returns the verification code from the latest email from noreply@bank.com. send_as_agent sends a reply from the inbox address confirming receipt of the code."
+  }
+]

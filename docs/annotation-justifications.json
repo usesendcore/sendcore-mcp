@@ -1,0 +1,172 @@
+{
+  "send_email": {
+    "readOnly": "Sends a real email through external SMTP infrastructure, consuming quota and creating a permanent log.",
+    "openWorld": "The email is transmitted to external mail servers and real recipients the model cannot observe.",
+    "destructive": "Sending preserves logs and does not delete data."
+  },
+  "email_logs": {
+    "readOnly": "This tool performs a read-only GET query with no writes, state changes, or side effects regardless of how many times it is called.",
+    "openWorld": "All data queried is stored within the SendCore application database. The model can verify results by calling the tool again.",
+    "destructive": "This tool cannot delete or alter any data."
+  },
+  "list_domains": {
+    "readOnly": "This tool performs a read-only GET query with no writes, state changes, or side effects regardless of how many times it is called.",
+    "openWorld": "All data queried is stored within the SendCore application database. The model can verify results by calling the tool again.",
+    "destructive": "This tool cannot delete or alter any data."
+  },
+  "add_domain": {
+    "readOnly": "Creates a new resource via POST, generating a unique ID and persisting to the database.",
+    "openWorld": "Registering a domain triggers external DNS verification checks and prepares the domain for real email sending through external mail infrastructure.",
+    "destructive": "Creating does not delete any data. Resources can be modified or removed later."
+  },
+  "get_dns_records": {
+    "readOnly": "This tool performs a read-only GET query with no writes, state changes, or side effects regardless of how many times it is called.",
+    "openWorld": "All data queried is stored within the SendCore application database. The model can verify results by calling the tool again.",
+    "destructive": "This tool cannot delete or alter any data."
+  },
+  "create_campaign": {
+    "readOnly": "Creates a new resource via POST, generating a unique ID and persisting to the database.",
+    "openWorld": "Creation occurs entirely within the SendCore application. No external systems are contacted.",
+    "destructive": "Creating does not delete any data. Resources can be modified or removed later."
+  },
+  "send_campaign": {
+    "readOnly": "Sends a real email through external SMTP infrastructure, consuming quota and creating a permanent log.",
+    "openWorld": "The email is transmitted to external mail servers and real recipients the model cannot observe.",
+    "destructive": "Sending preserves logs and does not delete data."
+  },
+  "create_audience_list": {
+    "readOnly": "Creates a new resource via POST, generating a unique ID and persisting to the database.",
+    "openWorld": "Creation occurs entirely within the SendCore application. No external systems are contacted.",
+    "destructive": "Creating does not delete any data. Resources can be modified or removed later."
+  },
+  "add_contact": {
+    "readOnly": "Creates a new resource via POST, generating a unique ID and persisting to the database.",
+    "openWorld": "Creation occurs entirely within the SendCore application. No external systems are contacted.",
+    "destructive": "Creating does not delete any data. Resources can be modified or removed later."
+  },
+  "list_workflows": {
+    "readOnly": "This tool performs a read-only GET query with no writes, state changes, or side effects regardless of how many times it is called.",
+    "openWorld": "All data queried is stored within the SendCore application database. The model can verify results by calling the tool again.",
+    "destructive": "This tool cannot delete or alter any data."
+  },
+  "create_workflow": {
+    "readOnly": "Creates a new resource via POST, generating a unique ID and persisting to the database.",
+    "openWorld": "Creation occurs entirely within the SendCore application. No external systems are contacted.",
+    "destructive": "Creating does not delete any data. Resources can be modified or removed later."
+  },
+  "get_workflow": {
+    "readOnly": "This tool performs a read-only GET query with no writes, state changes, or side effects regardless of how many times it is called.",
+    "openWorld": "All data queried is stored within the SendCore application database. The model can verify results by calling the tool again.",
+    "destructive": "This tool cannot delete or alter any data."
+  },
+  "update_workflow": {
+    "readOnly": "Modifies existing state by updating resource fields and persisting to the database.",
+    "openWorld": "Changes are applied within the SendCore application database only.",
+    "destructive": "This is a reversible state change. No data is deleted."
+  },
+  "delete_workflow": {
+    "readOnly": "Permanently removes a resource via DELETE. This is an irreversible mutation.",
+    "openWorld": "Deletion occurs within the SendCore application. The model can confirm by listing resources.",
+    "destructive": "This tool permanently destroys the resource and all associated data. The action is irreversible."
+  },
+  "test_workflow": {
+    "readOnly": "Triggers a live execution run of a workflow, creating execution records and potentially sending emails.",
+    "openWorld": "The test execution runs against the live SendCore workflow engine and may dispatch real emails or trigger external webhooks.",
+    "destructive": "Testing does not delete data. Execution logs are preserved for debugging."
+  },
+  "activate_workflow": {
+    "readOnly": "Changes a workflow's status to ACTIVE, enabling it to respond to real-world trigger events.",
+    "openWorld": "An activated workflow listens for external triggers and executes autonomously — behavior the model cannot directly observe.",
+    "destructive": "Activating does not destroy data. The workflow can be paused or deactivated later."
+  },
+  "pause_workflow": {
+    "readOnly": "Modifies a workflow's runtime state from ACTIVE to PAUSED, changing its operational status.",
+    "openWorld": "Pausing stops the workflow from processing real-world events outside the model's context.",
+    "destructive": "Pausing is reversible. No data is lost."
+  },
+  "add_step": {
+    "readOnly": "Creates a new resource via POST, generating a unique ID and persisting to the database.",
+    "openWorld": "Creation occurs entirely within the SendCore application. No external systems are contacted.",
+    "destructive": "Creating does not delete any data. Resources can be modified or removed later."
+  },
+  "update_step": {
+    "readOnly": "Modifies existing state by updating resource fields and persisting to the database.",
+    "openWorld": "Changes are applied within the SendCore application database only.",
+    "destructive": "This is a reversible state change. No data is deleted."
+  },
+  "delete_step": {
+    "readOnly": "Permanently removes a resource via DELETE. This is an irreversible mutation.",
+    "openWorld": "Deletion occurs within the SendCore application. The model can confirm by listing resources.",
+    "destructive": "This tool permanently destroys the resource and all associated data. The action is irreversible."
+  },
+  "reorder_steps": {
+    "readOnly": "Modifies existing state by updating resource fields and persisting to the database.",
+    "openWorld": "Changes are applied within the SendCore application database only.",
+    "destructive": "This is a reversible state change. No data is deleted."
+  },
+  "list_executions": {
+    "readOnly": "This tool performs a read-only GET query with no writes, state changes, or side effects regardless of how many times it is called.",
+    "openWorld": "All data queried is stored within the SendCore application database. The model can verify results by calling the tool again.",
+    "destructive": "This tool cannot delete or alter any data."
+  },
+  "get_execution": {
+    "readOnly": "This tool performs a read-only GET query with no writes, state changes, or side effects regardless of how many times it is called.",
+    "openWorld": "All data queried is stored within the SendCore application database. The model can verify results by calling the tool again.",
+    "destructive": "This tool cannot delete or alter any data."
+  },
+  "ai_generate_workflow": {
+    "readOnly": "Sends a prompt to an external AI service and creates a new workflow resource from the generated result.",
+    "openWorld": "The prompt is processed by an external AI service (OpenAI/Azure OpenAI). The model cannot predict or observe the AI generation.",
+    "destructive": "No existing data is deleted. A new workflow resource is created."
+  },
+  "create_inbox": {
+    "readOnly": "Provisions a new agent inbox resource, generating a unique email address and storage allocation.",
+    "openWorld": "The inbox creates a live email address on a public SMTP gateway. External senders can immediately send email to it.",
+    "destructive": "Creating does not delete any data. Inboxes can be safely removed later."
+  },
+  "list_inboxes": {
+    "readOnly": "This tool performs a read-only GET query with no writes, state changes, or side effects regardless of how many times it is called.",
+    "openWorld": "All data queried is stored within the SendCore application database. The model can verify results by calling the tool again.",
+    "destructive": "This tool cannot delete or alter any data."
+  },
+  "delete_inbox": {
+    "readOnly": "Permanently removes a resource via DELETE. This is an irreversible mutation.",
+    "openWorld": "Deletion occurs within the SendCore application. The model can confirm by listing resources.",
+    "destructive": "This tool permanently destroys the resource and all associated data. The action is irreversible."
+  },
+  "read_emails": {
+    "readOnly": "This tool performs a read-only GET query with no writes, state changes, or side effects regardless of how many times it is called.",
+    "openWorld": "All data queried is stored within the SendCore application database. The model can verify results by calling the tool again.",
+    "destructive": "This tool cannot delete or alter any data."
+  },
+  "get_email": {
+    "readOnly": "This tool performs a read-only GET query with no writes, state changes, or side effects regardless of how many times it is called.",
+    "openWorld": "All data queried is stored within the SendCore application database. The model can verify results by calling the tool again.",
+    "destructive": "This tool cannot delete or alter any data."
+  },
+  "extract_otp": {
+    "readOnly": "This tool performs a read-only GET query with no writes, state changes, or side effects regardless of how many times it is called.",
+    "openWorld": "All data queried is stored within the SendCore application database. The model can verify results by calling the tool again.",
+    "destructive": "This tool cannot delete or alter any data."
+  },
+  "send_as_agent": {
+    "readOnly": "Sends a real email through external SMTP infrastructure, consuming quota and creating a permanent log.",
+    "openWorld": "The email is transmitted to external mail servers and real recipients the model cannot observe.",
+    "destructive": "Sending preserves logs and does not delete data."
+  },
+  "list_threads": {
+    "readOnly": "This tool performs a read-only GET query with no writes, state changes, or side effects regardless of how many times it is called.",
+    "openWorld": "All data queried is stored within the SendCore application database. The model can verify results by calling the tool again.",
+    "destructive": "This tool cannot delete or alter any data."
+  },
+  "get_thread": {
+    "readOnly": "This tool performs a read-only GET query with no writes, state changes, or side effects regardless of how many times it is called.",
+    "openWorld": "All data queried is stored within the SendCore application database. The model can verify results by calling the tool again.",
+    "destructive": "This tool cannot delete or alter any data."
+  },
+  "mark_email_read": {
+    "readOnly": "Modifies existing state by updating resource fields and persisting to the database.",
+    "openWorld": "Changes are applied within the SendCore application database only.",
+    "destructive": "This is a reversible state change. No data is deleted."
+  }
+}
