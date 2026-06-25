@@ -1,4 +1,3 @@
 import { Router } from 'express';
-import { SendCoreClient } from '../../client.js';
-export declare function createCampaignRoutes(client: SendCoreClient): Router;
+export declare function createCampaignRoutes(apiUrl: string): Router;
 //# sourceMappingURL=campaign.d.ts.map

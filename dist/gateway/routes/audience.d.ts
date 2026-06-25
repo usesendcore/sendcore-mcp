@@ -1,4 +1,3 @@
 import { Router } from 'express';
-import { SendCoreClient } from '../../client.js';
-export declare function createAudienceRoutes(client: SendCoreClient): Router;
+export declare function createAudienceRoutes(apiUrl: string): Router;
 //# sourceMappingURL=audience.d.ts.map

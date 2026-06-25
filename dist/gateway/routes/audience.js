@@ -1,8 +1,10 @@
 import { Router } from 'express';
-export function createAudienceRoutes(client) {
+import { SendCoreClient } from '../../client.js';
+export function createAudienceRoutes(apiUrl) {
     const router = Router();
     router.post('/list/create', async (req, res) => {
         try {
+            const client = new SendCoreClient({ apiKey: req.auth.apiKey, apiUrl });
             const { name } = req.body;
             if (!name) {
                 res.status(400).json({ error: 'name is required' });
@@ -17,6 +19,7 @@ export function createAudienceRoutes(client) {
     });
     router.post('/contact/add', async (req, res) => {
         try {
+            const client = new SendCoreClient({ apiKey: req.auth.apiKey, apiUrl });
             const { email, listId, firstName, lastName } = req.body;
             if (!email || !listId) {
                 res.status(400).json({ error: 'email and listId are required' });

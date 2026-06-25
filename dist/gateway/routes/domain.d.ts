@@ -1,4 +1,3 @@
 import { Router } from 'express';
-import { SendCoreClient } from '../../client.js';
-export declare function createDomainRoutes(client: SendCoreClient): Router;
+export declare function createDomainRoutes(apiUrl: string): Router;
 //# sourceMappingURL=domain.d.ts.map

@@ -17,9 +17,21 @@ export function createMcpServer(client) {
             name: tool.name,
             description: tool.description,
             inputSchema: zodToJsonSchema(tool.parameters),
+            annotations: tool.annotations,
         })),
     }));
     server.setRequestHandler(CallToolRequestSchema, async (request) => {
+        if (!client) {
+            return {
+                content: [
+                    {
+                        type: 'text',
+                        text: 'Authentication required. Provide your SendCore API key via the Authorization: Bearer <key> header or x-api-key header.',
+                    },
+                ],
+                isError: true,
+            };
+        }
         const toolName = request.params.name;
         const args = request.params.arguments ?? {};
         const tool = allTools.find((t) => t.name === toolName);

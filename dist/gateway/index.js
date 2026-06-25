@@ -3,6 +3,8 @@ import rateLimit from 'express-rate-limit';
 import { randomUUID } from 'node:crypto';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { isInitializeRequest } from '@modelcontextprotocol/sdk/types.js';
+import { mcpAuthMetadataRouter } from '@modelcontextprotocol/sdk/server/auth/router.js';
+import { SendCoreClient } from '../client.js';
 import { createMcpServer } from '../mcp/server.js';
 import { authMiddleware } from './middleware/auth.js';
 import { createEmailRoutes } from './routes/email.js';
@@ -10,8 +12,10 @@ import { createCampaignRoutes } from './routes/campaign.js';
 import { createDomainRoutes } from './routes/domain.js';
 import { createAudienceRoutes } from './routes/audience.js';
 import { createWorkflowRoutes } from './routes/workflow.js';
-export function createGateway(client, apiKey, port = 3000) {
+export function createGateway(apiUrl, port = 3000) {
     const app = express();
+    // Trust proxy for rate limiter behind Cloudflare / DO App Platform
+    app.set('trust proxy', 1);
     // Security hardening
     app.disable('x-powered-by');
     app.use((_req, res, next) => {
@@ -25,43 +29,56 @@ export function createGateway(client, apiKey, port = 3000) {
         legacyHeaders: false,
         message: { error: 'Too many requests — please slow down' },
     }));
+    // OAuth metadata endpoints (no auth required)
+    // Advertises to OpenAI and other MCP clients the auth server to use
+    app.use(mcpAuthMetadataRouter({
+        oauthMetadata: {
+            issuer: 'https://api.usesendcore.com',
+            authorization_endpoint: 'https://usesendcore.com/oauth/authorize',
+            token_endpoint: 'https://api.usesendcore.com/api/v1/oauth/token',
+            response_types_supported: ['code'],
+            scopes_supported: ['email:send', 'email:logs', 'domain:*', 'campaign:*', 'audience:*', 'workflow:*'],
+        },
+        resourceServerUrl: new URL('https://mcp.usesendcore.com/mcp/v1/protocol'),
+        resourceName: 'SendCore MCP Server',
+        serviceDocumentationUrl: new URL('https://usesendcore.com/docs'),
+    }));
+    // OpenAI MCP directory verification (no auth required)
+    app.get('/.well-known/openai-apps-challenge', (_req, res) => {
+        res.type('text/plain').send('tqVZjhZsFqoBmzUKjeIOZ04LKIxEKH5zSr8h6IyCXYI');
+    });
     // Public health check (no auth required)
     app.get('/mcp/v1/health', async (_req, res) => {
-        try {
-            const controller = new AbortController();
-            const timeout = setTimeout(() => controller.abort(), 5000);
-            await client.request('GET', '/api/v1/auth/me');
-            clearTimeout(timeout);
-            res.json({ status: 'ok', version: '0.1.0' });
-        }
-        catch {
-            res.json({ status: 'ok', version: '0.1.0', note: 'API unreachable' });
-        }
+        res.json({ status: 'ok', version: '0.1.0' });
     });
-    // Auth runs before body parser so invalid auth returns 401, not a body-parse 400
-    app.use(authMiddleware(apiKey));
-    // Body parser for downstream routes
+    // Body parser for all routes
     app.use(express.json());
     // MCP protocol sessions by session ID
     const sessions = new Map();
-    // Streamable HTTP transport for MCP protocol
+    // Streamable HTTP transport for MCP protocol (no HTTP-level auth required)
+    // Authentication happens at the MCP protocol / tool level
     app.post('/mcp/v1/protocol', async (req, res) => {
         const sessionId = req.headers['mcp-session-id'];
         try {
             let transport;
             let server;
+            const apiKey = extractApiKey(req);
             if (sessionId && sessions.has(sessionId)) {
-                // Existing session
+                // Existing session — upgrade client if auth provided now
                 const session = sessions.get(sessionId);
+                if (apiKey && !session.client) {
+                    session.client = new SendCoreClient({ apiKey, apiUrl });
+                }
                 transport = session.transport;
                 server = session.server;
             }
             else if (!sessionId && isInitializeRequest(req.body)) {
                 // New session
+                const client = apiKey ? new SendCoreClient({ apiKey, apiUrl }) : undefined;
                 transport = new StreamableHTTPServerTransport({
                     sessionIdGenerator: () => randomUUID(),
                     onsessioninitialized: (sid) => {
-                        sessions.set(sid, { transport, server });
+                        sessions.set(sid, { transport, server, client });
                     },
                 });
                 server = createMcpServer(client);
@@ -114,17 +131,24 @@ export function createGateway(client, apiKey, port = 3000) {
         const transport = sessions.get(sessionId).transport;
         await transport.handleRequest(req, res);
     });
-    // REST API routes
-    app.use('/mcp/v1/email', createEmailRoutes(client));
-    app.use('/mcp/v1/campaign', createCampaignRoutes(client));
-    app.use('/mcp/v1/domain', createDomainRoutes(client));
-    app.use('/mcp/v1/audience', createAudienceRoutes(client));
-    app.use('/mcp/v1/workflow', createWorkflowRoutes(client));
+    // REST API routes (auth required — each route creates a per-request client)
+    app.use('/mcp/v1/email', authMiddleware(apiUrl), createEmailRoutes(apiUrl));
+    app.use('/mcp/v1/campaign', authMiddleware(apiUrl), createCampaignRoutes(apiUrl));
+    app.use('/mcp/v1/domain', authMiddleware(apiUrl), createDomainRoutes(apiUrl));
+    app.use('/mcp/v1/audience', authMiddleware(apiUrl), createAudienceRoutes(apiUrl));
+    app.use('/mcp/v1/workflow', authMiddleware(apiUrl), createWorkflowRoutes(apiUrl));
     return new Promise((resolve) => {
         app.listen(port, () => {
             console.log(`[sendcore-mcp] Gateway listening on http://localhost:${port}`);
             resolve();
         });
     });
+}
+function extractApiKey(req) {
+    const authHeader = req.headers['authorization'];
+    if (authHeader?.startsWith('Bearer ')) {
+        return authHeader.slice(7).trim();
+    }
+    return req.headers['x-api-key'];
 }
 //# sourceMappingURL=index.js.map

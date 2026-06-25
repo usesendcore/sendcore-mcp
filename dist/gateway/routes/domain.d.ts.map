@@ -1,1 +1,1 @@
-{"version":3,"file":"domain.d.ts","sourceRoot":"","sources":["../../../src/gateway/routes/domain.ts"],"names":[],"mappings":"AAAA,OAAO,EAAE,MAAM,EAAE,MAAM,SAAS,CAAC;AACjC,OAAO,EAAE,cAAc,EAAE,MAAM,iBAAiB,CAAC;AAEjD,wBAAgB,kBAAkB,CAAC,MAAM,EAAE,cAAc,GAAG,MAAM,CAoCjE"}
+{"version":3,"file":"domain.d.ts","sourceRoot":"","sources":["../../../src/gateway/routes/domain.ts"],"names":[],"mappings":"AAAA,OAAO,EAAE,MAAM,EAAE,MAAM,SAAS,CAAC;AAGjC,wBAAgB,kBAAkB,CAAC,MAAM,EAAE,MAAM,GAAG,MAAM,CAuCzD"}

@@ -1,7 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 export interface AuthResult {
-    organizationId: string;
-    scopes: string[];
+    apiKey: string;
 }
 declare global {
     namespace Express {
@@ -10,5 +9,5 @@ declare global {
         }
     }
 }
-export declare function authMiddleware(apiKey: string): (req: Request, res: Response, next: NextFunction) => void;
+export declare function authMiddleware(apiUrl: string): (req: Request, res: Response, next: NextFunction) => Promise<void>;
 //# sourceMappingURL=auth.d.ts.map

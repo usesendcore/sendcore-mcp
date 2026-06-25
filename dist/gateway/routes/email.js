@@ -1,8 +1,10 @@
 import { Router } from 'express';
-export function createEmailRoutes(client) {
+import { SendCoreClient } from '../../client.js';
+export function createEmailRoutes(apiUrl) {
     const router = Router();
     router.post('/send', async (req, res) => {
         try {
+            const client = new SendCoreClient({ apiKey: req.auth.apiKey, apiUrl });
             const { from, to, subject, html, text, cc, bcc, replyTo, tags } = req.body;
             if (!from) {
                 res.status(400).json({ error: 'from is required' });
@@ -21,6 +23,7 @@ export function createEmailRoutes(client) {
     });
     router.get('/logs', async (req, res) => {
         try {
+            const client = new SendCoreClient({ apiKey: req.auth.apiKey, apiUrl });
             const { page, limit } = req.query;
             const result = await client.get(`/api/v1/emails/logs?page=${page || 1}&limit=${limit || 20}`);
             res.json(result);

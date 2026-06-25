@@ -1,4 +1,3 @@
 import { Router } from 'express';
-import { SendCoreClient } from '../../client.js';
-export declare function createWorkflowRoutes(client: SendCoreClient): Router;
+export declare function createWorkflowRoutes(apiUrl: string): Router;
 //# sourceMappingURL=workflow.d.ts.map

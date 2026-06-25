@@ -1,4 +1,3 @@
 import { Router } from 'express';
-import { SendCoreClient } from '../../client.js';
-export declare function createEmailRoutes(client: SendCoreClient): Router;
+export declare function createEmailRoutes(apiUrl: string): Router;
 //# sourceMappingURL=email.d.ts.map

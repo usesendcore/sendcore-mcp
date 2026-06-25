@@ -1,44 +1,25 @@
 import { z } from 'zod';
 import { SendCoreClient } from '../client.js';
+export interface McpAnnotation {
+    readOnlyHint: boolean;
+    openWorldHint: boolean;
+    destructiveHint: boolean;
+}
 export interface McpTool {
     name: string;
     description: string;
     parameters: z.ZodObject<any>;
+    annotations: McpAnnotation;
     execute: (client: SendCoreClient, args: Record<string, unknown>) => Promise<any>;
 }
 export declare const sendEmailTool: McpTool;
 export declare const emailLogsTool: McpTool;
-export declare const listDomainsTool: McpTool;
-export declare const addDomainTool: McpTool;
-export declare const getDnsRecordsTool: McpTool;
-export declare const createCampaignTool: McpTool;
-export declare const sendCampaignTool: McpTool;
-export declare const createAudienceListTool: McpTool;
-export declare const addContactTool: McpTool;
 export declare const listWorkflowsTool: McpTool;
+export declare const createWorkflowTool: McpTool;
 export declare const activateWorkflowTool: McpTool;
-export declare const pauseWorkflowTool: McpTool;
 export declare const createInboxTool: McpTool;
 export declare const listInboxesTool: McpTool;
-export declare const deleteInboxTool: McpTool;
 export declare const readEmailsTool: McpTool;
-export declare const getEmailTool: McpTool;
 export declare const extractOtpTool: McpTool;
-export declare const sendAsAgentTool: McpTool;
-export declare const listThreadsTool: McpTool;
-export declare const getThreadTool: McpTool;
-export declare const markEmailReadTool: McpTool;
-export declare const createWorkflowTool: McpTool;
-export declare const getWorkflowTool: McpTool;
-export declare const updateWorkflowTool: McpTool;
-export declare const deleteWorkflowTool: McpTool;
-export declare const testWorkflowTool: McpTool;
-export declare const addStepTool: McpTool;
-export declare const updateStepTool: McpTool;
-export declare const deleteStepTool: McpTool;
-export declare const reorderStepsTool: McpTool;
-export declare const listExecutionsTool: McpTool;
-export declare const getExecutionTool: McpTool;
-export declare const aiGenerateWorkflowTool: McpTool;
 export declare const allTools: McpTool[];
 //# sourceMappingURL=tools.d.ts.map
