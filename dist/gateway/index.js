@@ -37,6 +37,9 @@ export function createGateway(apiUrl, port = 3000) {
             authorization_endpoint: 'https://usesendcore.com/oauth/authorize',
             token_endpoint: 'https://api.usesendcore.com/api/v1/oauth/token',
             response_types_supported: ['code'],
+            grant_types_supported: ['authorization_code'],
+            code_challenge_methods_supported: ['S256'],
+            token_endpoint_auth_methods_supported: ['none'],
             scopes_supported: ['email:send', 'email:logs', 'domain:*', 'campaign:*', 'audience:*', 'workflow:*'],
         },
         resourceServerUrl: new URL('https://mcp.usesendcore.com/mcp/v1/protocol'),
@@ -99,13 +102,13 @@ export function createGateway(apiUrl, port = 3000) {
                 return;
             }
             // If this is a tool call on an unauthenticated session, return 401 so
-            // MCP clients (Claude, etc.) discover OAuth via WWW-Authenticate header
+            // MCP clients (Claude, ChatGPT, etc.) discover OAuth via WWW-Authenticate
             const isToolCall = req.body && typeof req.body === 'object' && 'method' in req.body && req.body.method === 'tools/call';
             if (isToolCall && sessionId && sessions.has(sessionId) && !sessions.get(sessionId).client) {
-                res.setHeader('WWW-Authenticate', 'Bearer realm="SendCore MCP", authorization_server="https://api.usesendcore.com/.well-known/oauth-authorization-server"');
+                res.setHeader('WWW-Authenticate', 'Bearer realm="SendCore MCP"');
                 res.status(401).json({
                     jsonrpc: '2.0',
-                    error: { code: -32001, message: 'Authentication required. Provide your SendCore API key or use OAuth.' },
+                    error: { code: -32001, message: 'Authentication required' },
                     id: req.body?.id ?? null,
                 });
                 return;
