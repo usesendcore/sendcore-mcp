@@ -23,6 +23,9 @@ interface McpSession {
 export function createGateway(apiUrl: string, port: number = 3000) {
   const app = express();
 
+  // Trust proxy for rate limiter behind Cloudflare / DO App Platform
+  app.set('trust proxy', 1);
+
   // Security hardening
   app.disable('x-powered-by');
 
