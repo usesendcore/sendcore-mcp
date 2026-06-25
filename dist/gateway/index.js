@@ -33,7 +33,7 @@ export function createGateway(apiUrl, port = 3000) {
     // Advertises to OpenAI and other MCP clients the auth server to use
     app.use(mcpAuthMetadataRouter({
         oauthMetadata: {
-            issuer: 'https://api.usesendcore.com',
+            issuer: 'https://mcp.usesendcore.com',
             authorization_endpoint: 'https://usesendcore.com/oauth/authorize',
             token_endpoint: 'https://api.usesendcore.com/api/v1/oauth/token',
             response_types_supported: ['code'],
