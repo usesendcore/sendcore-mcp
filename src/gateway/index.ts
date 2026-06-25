@@ -44,8 +44,8 @@ export function createGateway(apiUrl: string, port: number = 3000) {
   app.use(mcpAuthMetadataRouter({
     oauthMetadata: {
       issuer: 'https://api.usesendcore.com',
-      authorization_endpoint: 'https://app.usesendcore.com/login',
-      token_endpoint: 'https://api.usesendcore.com/api/v1/auth/login',
+      authorization_endpoint: 'https://usesendcore.com/oauth/authorize',
+      token_endpoint: 'https://api.usesendcore.com/api/v1/oauth/token',
       response_types_supported: ['code'],
       scopes_supported: ['email:send', 'email:logs', 'domain:*', 'campaign:*', 'audience:*', 'workflow:*'],
     },
