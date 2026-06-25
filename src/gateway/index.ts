@@ -121,6 +121,19 @@ export function createGateway(apiUrl: string, port: number = 3000) {
         return;
       }
 
+      // If this is a tool call on an unauthenticated session, return 401 so
+      // MCP clients (Claude, etc.) discover OAuth via WWW-Authenticate header
+      const isToolCall = req.body && typeof req.body === 'object' && 'method' in req.body && req.body.method === 'tools/call';
+      if (isToolCall && sessionId && sessions.has(sessionId) && !sessions.get(sessionId)!.client) {
+        res.setHeader('WWW-Authenticate', 'Bearer realm="SendCore MCP", authorization_server="https://api.usesendcore.com/.well-known/oauth-authorization-server"');
+        res.status(401).json({
+          jsonrpc: '2.0',
+          error: { code: -32001, message: 'Authentication required. Provide your SendCore API key or use OAuth.' },
+          id: req.body?.id ?? null,
+        });
+        return;
+      }
+
       await transport.handleRequest(req as any, res, req.body);
     } catch (err: any) {
       console.error('[sendcore-mcp] MCP protocol error:', err);
