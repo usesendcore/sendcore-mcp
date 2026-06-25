@@ -82,14 +82,17 @@ export function createGateway(apiUrl: string, port: number = 3000) {
       let transport: StreamableHTTPServerTransport;
       let server: Server;
 
+      const apiKey = extractApiKey(req);
       if (sessionId && sessions.has(sessionId)) {
-        // Existing session
+        // Existing session — upgrade client if auth provided now
         const session = sessions.get(sessionId)!;
+        if (apiKey && !session.client) {
+          session.client = new SendCoreClient({ apiKey, apiUrl });
+        }
         transport = session.transport;
         server = session.server;
       } else if (!sessionId && isInitializeRequest(req.body)) {
         // New session
-        const apiKey = req.auth?.apiKey;
         const client = apiKey ? new SendCoreClient({ apiKey, apiUrl }) : undefined;
 
         transport = new StreamableHTTPServerTransport({
@@ -170,4 +173,12 @@ export function createGateway(apiUrl: string, port: number = 3000) {
       resolve();
     });
   });
+}
+
+function extractApiKey(req: express.Request): string | undefined {
+  const authHeader = req.headers['authorization'] as string | undefined;
+  if (authHeader?.startsWith('Bearer ')) {
+    return authHeader.slice(7).trim();
+  }
+  return req.headers['x-api-key'] as string | undefined;
 }
