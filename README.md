@@ -84,8 +84,8 @@ SendCore MCP Server ←→ SendCore API
                            │
                     ┌──────┼──────┐
                     ▼      ▼      ▼
-                 ZeptoMail  DO  OpenAI
-                 (delivery) (infra) (embeddings)
+                  SMTP relay  DO  OpenAI
+                  (delivery)   (infra) (embeddings)
 ```
 
 The server runs as a lightweight Node.js process. In stdio mode it talks directly to your AI host. In gateway mode it runs as an HTTP server with per-user auth — the same endpoint that powers the ChatGPT directory.
