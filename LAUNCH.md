@@ -20,6 +20,7 @@ Why this matters: Email is still how the world communicates, but AI agents have 
 
 Now your AI can participate in all of it.
 
+
 **7 pre-built recipes:**
 - AI support agent that reads and replies to emails
 - Auto OTP/verification code extraction
