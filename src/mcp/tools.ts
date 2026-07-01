@@ -126,7 +126,17 @@ export const activateWorkflowTool: McpTool = {
 // export const getExecutionTool: McpTool = { ... };
 // export const aiGenerateWorkflowTool: McpTool = { ... };
 
-// export const deleteInboxTool: McpTool = { ... };
+export const deleteInboxTool: McpTool = {
+  name: 'delete_inbox',
+  description: 'Delete an agent inbox and stop receiving email at that address.',
+  annotations: { readOnlyHint: false, openWorldHint: false, destructiveHint: true },
+  parameters: z.object({
+    inboxId: z.string().describe('Inbox ID to delete'),
+  }),
+  async execute(client, args) {
+    return client.delete(`/agent-inboxes/${args.inboxId}`);
+  },
+};
 
 export const createInboxTool: McpTool = {
   name: 'create_inbox',
@@ -172,7 +182,18 @@ export const readEmailsTool: McpTool = {
   },
 };
 
-// export const getEmailTool: McpTool = { ... };
+export const getEmailTool: McpTool = {
+  name: 'get_email',
+  description: 'Get a single email by its ID, including full body and attachment metadata.',
+  annotations: { readOnlyHint: true, openWorldHint: false, destructiveHint: false },
+  parameters: z.object({
+    inboxId: z.string().describe('Inbox ID the email belongs to'),
+    emailId: z.string().describe('Email ID to retrieve'),
+  }),
+  async execute(client, args) {
+    return client.get(`/agent-inboxes/${args.inboxId}/emails/${args.emailId}`);
+  },
+};
 
 export const extractOtpTool: McpTool = {
   name: 'extract_otp',
@@ -195,8 +216,22 @@ export const extractOtpTool: McpTool = {
   },
 };
 
-// export const sendAsAgentTool: McpTool = { ... };
+export const sendAsAgentTool: McpTool = {
+  name: 'send_as_agent',
+  description: 'Reply to an email as an agent inbox. Sends from the inbox address and maintains thread context.',
+  annotations: { readOnlyHint: false, openWorldHint: true, destructiveHint: false },
+  parameters: z.object({
+    inboxId: z.string().describe('Inbox ID to send from'),
+    emailId: z.string().describe('Email ID to reply to'),
+    text: z.string().optional().describe('Plain text body of the reply'),
+    html: z.string().optional().describe('HTML body of the reply'),
+  }),
+  async execute(client, args) {
+    return client.post(`/agent-inboxes/${args.inboxId}/emails/${args.emailId}/reply`, { text: args.text, html: args.html });
+  },
+};
 
+// Thread tools — conversation management (coming soon)
 // export const listThreadsTool: McpTool = { ... };
 // export const getThreadTool: McpTool = { ... };
 // export const markEmailReadTool: McpTool = { ... };
@@ -209,6 +244,9 @@ export const allTools: McpTool[] = [
   activateWorkflowTool,
   createInboxTool,
   listInboxesTool,
+  deleteInboxTool,
   readEmailsTool,
-  // extractOtpTool,
+  getEmailTool,
+  extractOtpTool,
+  sendAsAgentTool,
 ];
