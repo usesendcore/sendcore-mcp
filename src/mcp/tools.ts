@@ -61,71 +61,6 @@ export const emailLogsTool: McpTool = {
 // export const createAudienceListTool: McpTool = { ... };
 // export const addContactTool: McpTool = { ... };
 
-export const listWorkflowsTool: McpTool = {
-  name: 'list_workflows',
-  description: 'List all automation workflows. Shows status (ACTIVE, DRAFT, PAUSED), trigger type, and execution count.',
-  annotations: { readOnlyHint: true, openWorldHint: false, destructiveHint: false },
-  parameters: z.object({}),
-  async execute(client) {
-    return client.get('/organizations/workflows');
-  },
-};
-
-export const createWorkflowTool: McpTool = {
-  name: 'create_workflow',
-  description: 'Create a new automation workflow. Supports triggers: contact.created, contact.updated, audience.joined, email.opened, email.clicked, email.bounced, broadcast.completed, schedule, manual, webhook.',
-  annotations: { readOnlyHint: false, openWorldHint: false, destructiveHint: false },
-  parameters: z.object({
-    name: z.string().describe('Workflow name'),
-    description: z.string().optional().describe('Optional description'),
-    triggerType: z.enum(['contact.created', 'contact.updated', 'audience.joined', 'email.opened', 'email.clicked', 'email.bounced', 'broadcast.completed', 'schedule', 'manual', 'webhook']).describe('Trigger type'),
-    triggerConfig: z.record(z.any()).optional().describe('Trigger configuration object (e.g. { cron: "0 9 * * 1" } for schedule)'),
-    steps: z.array(z.object({
-      type: z.enum(['send_email', 'send_template', 'wait', 'condition', 'ai_generate', 'api_request', 'add_to_list', 'remove_from_list', 'update_contact', 'trigger_webhook', 'end']).describe('Step type'),
-      config: z.record(z.any()).describe('Step configuration'),
-      label: z.string().optional().describe('Optional label for the step'),
-      order: z.number().optional().describe('Step order (0-based)'),
-    })).optional().describe('Optional initial steps'),
-  }),
-  async execute(client, args) {
-    const body: any = {
-      name: args.name,
-      description: args.description,
-      triggerType: args.triggerType,
-    };
-    if (args.triggerConfig) body.triggerConfig = args.triggerConfig;
-    if (args.steps) body.steps = args.steps;
-    return client.post('/organizations/workflows', body);
-  },
-};
-
-// Full workflow tools — commented out for initial submission
-// export const getWorkflowTool: McpTool = { ... };
-// export const updateWorkflowTool: McpTool = { ... };
-// export const deleteWorkflowTool: McpTool = { ... };
-// export const testWorkflowTool: McpTool = { ... };
-
-export const activateWorkflowTool: McpTool = {
-  name: 'activate_workflow',
-  description: 'Activate a workflow so it starts running on its trigger conditions.',
-  annotations: { readOnlyHint: false, openWorldHint: true, destructiveHint: false },
-  parameters: z.object({
-    workflowId: z.string().describe('Workflow ID to activate'),
-  }),
-  async execute(client, args) {
-    return client.post(`/organizations/workflows/${args.workflowId}/activate`);
-  },
-};
-
-// export const pauseWorkflowTool: McpTool = { ... };
-// export const addStepTool: McpTool = { ... };
-// export const updateStepTool: McpTool = { ... };
-// export const deleteStepTool: McpTool = { ... };
-// export const reorderStepsTool: McpTool = { ... };
-// export const listExecutionsTool: McpTool = { ... };
-// export const getExecutionTool: McpTool = { ... };
-// export const aiGenerateWorkflowTool: McpTool = { ... };
-
 export const deleteInboxTool: McpTool = {
   name: 'delete_inbox',
   description: 'Delete an agent inbox and stop receiving email at that address.',
@@ -227,7 +162,16 @@ export const sendAsAgentTool: McpTool = {
     html: z.string().optional().describe('HTML body of the reply'),
   }),
   async execute(client, args) {
-    return client.post(`/agent-inboxes/${args.inboxId}/emails/${args.emailId}/reply`, { text: args.text, html: args.html });
+    if (!args.text && !args.html) throw new Error('Provide text or html for the reply');
+    // Reply to the sender of the original email, in the same thread
+    const original: any = await client.get(`/agent-inboxes/${args.inboxId}/emails/${args.emailId}`);
+    const subject = original?.subject || '';
+    return client.post(`/agent-inboxes/${args.inboxId}/send`, {
+      to: original.fromAddress,
+      subject: /^re:/i.test(subject) ? subject : `Re: ${subject}`,
+      body: args.html || (args.text as string).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\n/g, '<br>'),
+      inReplyTo: args.emailId,
+    });
   },
 };
 
@@ -239,9 +183,6 @@ export const sendAsAgentTool: McpTool = {
 export const allTools: McpTool[] = [
   sendEmailTool,
   emailLogsTool,
-  listWorkflowsTool,
-  createWorkflowTool,
-  activateWorkflowTool,
   createInboxTool,
   listInboxesTool,
   deleteInboxTool,

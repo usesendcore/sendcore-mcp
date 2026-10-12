@@ -58,10 +58,7 @@ Available in the ChatGPT MCP directory — connects via OAuth, no API key needed
 `send_as_agent` — Reply as the inbox, thread-aware.
 
 ### View email delivery
-`email_logs` — Check delivery status, opens, clicks, bounces.
-
-### Automate workflows
-`list_workflows` / `create_workflow` / `activate_workflow` — Create automation rules triggered by contacts, emails, schedules, or webhooks.
+`email_logs` — Check delivery status and bounces.
 
 ## Recipes
 
@@ -69,7 +66,6 @@ Available in the ChatGPT MCP directory — connects via OAuth, no API key needed
 - [Auto OTP Verification](recipes/auto-otp-verification.md) — Automatically extract verification codes from incoming mail
 - [Daily Email Digest](recipes/email-summarizer.md) — AI summarizes your inbox each morning
 - [Newsletter Curator](recipes/newsletter-agent.md) — AI researches and sends curated newsletters
-- [Slack Email Bridge](recipes/slack-email-bridge.md) — Forward important emails to Slack
 - [CI/CD Notifications](recipes/github-actions-email.md) — Automated deployment emails
 - [Feedback Collector](recipes/customer-feedback-agent.md) — Send and collect customer feedback automatically
 

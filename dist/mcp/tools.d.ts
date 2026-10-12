@@ -14,12 +14,12 @@ export interface McpTool {
 }
 export declare const sendEmailTool: McpTool;
 export declare const emailLogsTool: McpTool;
-export declare const listWorkflowsTool: McpTool;
-export declare const createWorkflowTool: McpTool;
-export declare const activateWorkflowTool: McpTool;
+export declare const deleteInboxTool: McpTool;
 export declare const createInboxTool: McpTool;
 export declare const listInboxesTool: McpTool;
 export declare const readEmailsTool: McpTool;
+export declare const getEmailTool: McpTool;
 export declare const extractOtpTool: McpTool;
+export declare const sendAsAgentTool: McpTool;
 export declare const allTools: McpTool[];
 //# sourceMappingURL=tools.d.ts.map

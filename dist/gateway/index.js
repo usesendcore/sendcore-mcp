@@ -11,7 +11,6 @@ import { createEmailRoutes } from './routes/email.js';
 import { createCampaignRoutes } from './routes/campaign.js';
 import { createDomainRoutes } from './routes/domain.js';
 import { createAudienceRoutes } from './routes/audience.js';
-import { createWorkflowRoutes } from './routes/workflow.js';
 export function createGateway(apiUrl, port = 3000) {
     const app = express();
     // Trust proxy for rate limiter behind Cloudflare / DO App Platform
@@ -40,7 +39,7 @@ export function createGateway(apiUrl, port = 3000) {
             grant_types_supported: ['authorization_code'],
             code_challenge_methods_supported: ['S256'],
             token_endpoint_auth_methods_supported: ['none'],
-            scopes_supported: ['email:send', 'email:logs', 'domain:*', 'campaign:*', 'audience:*', 'workflow:*'],
+            scopes_supported: ['email:send', 'email:logs', 'domain:*', 'campaign:*', 'audience:*', 'inbox:*'],
         },
         resourceServerUrl: new URL('https://mcp.usesendcore.com/mcp/v1/protocol'),
         resourceName: 'SendCore MCP Server',
@@ -151,7 +150,6 @@ export function createGateway(apiUrl, port = 3000) {
     app.use('/mcp/v1/campaign', authMiddleware(apiUrl), createCampaignRoutes(apiUrl));
     app.use('/mcp/v1/domain', authMiddleware(apiUrl), createDomainRoutes(apiUrl));
     app.use('/mcp/v1/audience', authMiddleware(apiUrl), createAudienceRoutes(apiUrl));
-    app.use('/mcp/v1/workflow', authMiddleware(apiUrl), createWorkflowRoutes(apiUrl));
     return new Promise((resolve) => {
         app.listen(port, () => {
             console.log(`[sendcore-mcp] Gateway listening on http://localhost:${port}`);
