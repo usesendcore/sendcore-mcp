@@ -22,8 +22,6 @@ Create an inbox and start using it:
 
 > Scan my inbox and extract every action item, deadline, or commitment. Present them as a task list with the sender name.
 
-## Scheduling with Workflows
+## Scheduling
 
-Combine with SendCore workflows for automatic daily digests:
-
-> Create a workflow that runs every weekday at 8am. Have it read my inbox and email me a summary.
+For a daily digest, run this prompt on a schedule from your agent framework (for example a cron job that starts your agent each weekday at 8am).
