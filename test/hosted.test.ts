@@ -28,6 +28,9 @@ before(async () => {
       if (req.url!.endsWith('/send') && req.url!.includes('agent-inboxes')) return send(200, { from: 'a@agents.usesendcore.com' });
       if (req.url!.includes('/emails?')) return send(200, { emails: [EMAIL], total: 1 });
       if (req.url!.includes(`/emails/${ID}`)) return send(200, EMAIL);
+      const to = calls.at(-1)!.body?.to;
+      if (req.url === '/api/v1/emails/send' && to === 'ok@example.com') return send(200, { id: ID, status: 'QUEUED' });
+      if (req.url === '/api/v1/emails/send' && to === 'blocked@example.com') return send(200, { id: ID, status: 'SUPPRESSED' });
       if (req.url === '/api/v1/emails/send') return send(403, { message: 'Domain is not verified' });
       return send(404, { message: 'Not found' });
     });
@@ -93,6 +96,19 @@ test('verification codes are not offered on the hosted server', async () => {
 test('a reply goes to the sender, in the same conversation', async () => {
   await (await connect('ann')).callTool({ name: 'send_as_agent', arguments: { inboxId: ID, emailId: ID, text: 'Thanks <b>' } });
   assert.deepEqual(calls.at(-1)!.body, { to: 'ann@example.com', subject: 'Re: Hello', body: 'Thanks &lt;b&gt;', inReplyTo: ID });
+});
+
+test('sending reports queued, never sent or delivered', async () => {
+  const client = await connect('ann');
+  const sendTo = async (to: string) => JSON.parse(text(await client.callTool({ name: 'send_email', arguments: { from: 'a@b.co', to, subject: 'Hi', text: 'Hi' } })));
+  const reply = JSON.parse(text(await client.callTool({ name: 'send_as_agent', arguments: { inboxId: ID, emailId: ID, text: 'Thanks' } })));
+  for (const result of [await sendTo('ok@example.com'), reply]) {
+    assert.equal(result.status, 'QUEUED');
+    assert.match(result.message, /not delivered yet/);
+  }
+  const blocked = await sendTo('blocked@example.com');
+  assert.equal(blocked.status, 'SUPPRESSED');
+  assert.match(blocked.message, /^Not sent/);
 });
 
 test('errors are clear, and an expired connection asks to connect again', async () => {

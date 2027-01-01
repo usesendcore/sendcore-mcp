@@ -86,7 +86,7 @@ export function createGateway(apiUrl: string, port: number = 3000) {
 
   // Public health check (no auth required)
   app.get('/mcp/v1/health', async (_req, res) => {
-    res.json({ status: 'ok', version: '0.3.0' });
+    res.json({ status: 'ok', version: '0.3.1' });
   });
 
   // Body parser for all routes

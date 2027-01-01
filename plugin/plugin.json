@@ -67,7 +67,7 @@
               "description": "Reply to an email",
               "prompt": "Reply to the late delivery email in my SendCore Support inbox: \"Thanks for letting us know. Your order will arrive on Friday.\"",
               "tools_triggered": "list_inboxes, read_emails, send_as_agent",
-              "expected_behavior": "After the user confirms, sends the reply from the Support inbox address to the original sender and reports that it was accepted."
+              "expected_behavior": "After the user confirms, sends the reply from the Support inbox address to the original sender and reports that it was queued for sending."
             },
             {
               "description": "Send an email and check it",

@@ -13,7 +13,7 @@ export function createMcpServer(client?: SendCoreClient, tools: McpTool[] = allT
   const server = new Server(
     {
       name: 'SendCore',
-      version: '0.3.0',
+      version: '0.3.1',
     },
     {
       capabilities: {

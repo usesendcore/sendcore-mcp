@@ -88,10 +88,16 @@ const receivedView = (e: any) => ({
 const escapeHtml = (text: string) =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
 
+/** Sending happens after the API answers and can still fail, so never report an email as sent here */
+const queued = () => ({
+  status: 'QUEUED',
+  message: 'Queued for sending, not delivered yet. It can still fail; email_logs shows the delivery status.',
+});
+
 export const sendEmailTool: McpTool = {
   name: 'send_email',
   title: 'Send an email',
-  description: 'Send an email to the given recipients, from one of your verified sending domains or from the address of one of your inboxes. It is sent immediately and cannot be unsent; calling it again sends another copy. Returns whether SendCore accepted it.',
+  description: 'Send an email to the given recipients, from one of your verified sending domains or from the address of one of your inboxes. It is sent immediately and cannot be unsent; calling it again sends another copy. Returns whether it was queued, not whether it was delivered: email_logs shows that.',
   annotations: SEND,
   scope: 'email:send',
   parameters: z.object({
@@ -108,7 +114,11 @@ export const sendEmailTool: McpTool = {
   async execute(client, args) {
     if (!args.text && !args.html) throw new Error('Provide the text or the html of the email.');
     const result = await client.post('/emails/send', args);
-    return { accepted: true, status: result?.status, from: args.from, to: args.to, subject: args.subject };
+    const details = { from: args.from, to: args.to, subject: args.subject };
+    if (result?.status === 'SUPPRESSED') {
+      return { status: 'SUPPRESSED', message: 'Not sent: the recipient is on your suppression list (an earlier bounce, complaint or unsubscribe).', ...details };
+    }
+    return { ...queued(), ...details };
   },
 };
 
@@ -231,7 +241,7 @@ export const extractOtpTool: McpTool = {
 export const sendAsAgentTool: McpTool = {
   name: 'send_as_agent',
   title: 'Reply to an email',
-  description: 'Reply to an email received by one of your inboxes. The reply goes to its sender, from the inbox address, in the same conversation. It is sent immediately and cannot be unsent; calling it again sends another reply.',
+  description: 'Reply to an email received by one of your inboxes. The reply goes to its sender, from the inbox address, in the same conversation. It is sent immediately and cannot be unsent; calling it again sends another reply. Returns whether it was queued, not whether it was delivered: email_logs shows that.',
   annotations: SEND,
   scope: 'inbox:*',
   parameters: z.object({
@@ -250,7 +260,7 @@ export const sendAsAgentTool: McpTool = {
       body: args.html || escapeHtml(args.text),
       inReplyTo: args.emailId,
     });
-    return { accepted: true, from: result?.from, to: original.fromAddress };
+    return { ...queued(), from: result?.from, to: original.fromAddress };
   },
 };
 
