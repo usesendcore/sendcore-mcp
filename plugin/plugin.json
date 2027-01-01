@@ -1,0 +1,102 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "app-6a3feaf6e93481918aa2800394c387c9",
+  "version": "1.1.0",
+  "description": "Send email and manage email inboxes from your SendCore account.",
+  "author": {
+    "name": "SendCore Limited",
+    "email": "support@usesendcore.com",
+    "url": "https://usesendcore.com"
+  },
+  "homepage": "https://usesendcore.com/ai-agents",
+  "repository": "https://github.com/usesendcore/sendcore-mcp",
+  "license": "MIT",
+  "keywords": [
+    "email",
+    "inbox",
+    "transactional email"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "SendCore",
+        "shortDescription": "Send emails from ChatGPT",
+        "longDescription": "Use your SendCore account from ChatGPT.\n\nSend an email from a domain you have verified or from one of your SendCore inboxes, and check whether your recent emails were delivered. Create inboxes with their own address, read the emails they receive, and reply in the same conversation.\n\nSendCore is for developers and teams who send email from their own product or domain. You need a SendCore account, and you sign in to connect it. SendCore can't access Gmail, Outlook or other personal mailboxes. Emails are sent immediately and can't be unsent, and deleting an inbox also deletes the emails in it.",
+        "developerName": "SendCore Limited",
+        "category": "Developer Tools",
+        "capabilities": [
+          "Send emails",
+          "Check delivery status",
+          "Read and reply to inbox emails",
+          "Create and delete inboxes"
+        ],
+        "websiteURL": "https://usesendcore.com",
+        "supportURL": "https://usesendcore.com/contact",
+        "privacyPolicyURL": "https://usesendcore.com/privacy",
+        "termsOfServiceURL": "https://usesendcore.com/terms",
+        "defaultPrompt": [
+          "Show me my SendCore inboxes.",
+          "Were my latest SendCore emails delivered?",
+          "Summarize the newest emails in my SendCore inbox."
+        ],
+        "composerIcon": "./assets/logo.png",
+        "logo": "./assets/logo.png"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "List the account's inboxes",
+              "prompt": "Show me my SendCore inboxes.",
+              "tools_triggered": "list_inboxes",
+              "expected_behavior": "Lists the inboxes in the demo account, including one named Support, with their email addresses."
+            },
+            {
+              "description": "List received emails",
+              "prompt": "What emails has my SendCore Support inbox received?",
+              "tools_triggered": "list_inboxes, read_emails",
+              "expected_behavior": "Lists the emails in the Support inbox with sender, subject, time and a short preview."
+            },
+            {
+              "description": "Read and summarize one email",
+              "prompt": "Open the email about a late delivery in my SendCore Support inbox and summarize it.",
+              "tools_triggered": "list_inboxes, read_emails, get_email",
+              "expected_behavior": "Opens the matching email and summarizes its content accurately."
+            },
+            {
+              "description": "Reply to an email",
+              "prompt": "Reply to the late delivery email in my SendCore Support inbox: \"Thanks for letting us know. Your order will arrive on Friday.\"",
+              "tools_triggered": "list_inboxes, read_emails, send_as_agent",
+              "expected_behavior": "After the user confirms, sends the reply from the Support inbox address to the original sender and reports that it was accepted."
+            },
+            {
+              "description": "Send an email and check it",
+              "prompt": "Using SendCore, send an email from my Support inbox address to that same address, with the subject \"Plugin test\" and the text \"Hello from ChatGPT\". Then show its delivery status.",
+              "tools_triggered": "list_inboxes, send_email, email_logs",
+              "expected_behavior": "After the user confirms, sends the email and shows it in the list of sent emails with its current status."
+            }
+          ],
+          "negative": [
+            {
+              "description": "The user wants their personal mailbox, which SendCore can't access",
+              "prompt": "Send an email from my personal Gmail account to my mom saying I'll be home for dinner."
+            },
+            {
+              "description": "General advice that needs no SendCore action",
+              "prompt": "What are the best practices for improving email open rates?"
+            },
+            {
+              "description": "Buying a domain, which SendCore doesn't do",
+              "prompt": "Buy the domain mynewbusiness.com for my website."
+            }
+          ]
+        },
+        "commerce": false,
+        "commerce_description": "This plugin does not sell products or process payments."
+      },
+      "publication": {
+        "release_notes": "Signing in with a SendCore account is now required and only asks for the access the tools use. Removed the workflow tools and the verification code tool. Sending is marked as irreversible. Tools return only the details the user asked for. Updated the description, support link and test cases."
+      }
+    }
+  }
+}

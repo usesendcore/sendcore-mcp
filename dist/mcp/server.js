@@ -2,23 +2,30 @@ import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { ListToolsRequestSchema, CallToolRequestSchema, } from '@modelcontextprotocol/sdk/types.js';
 import { zodToJsonSchema } from 'zod-to-json-schema';
+import { SendCoreApiError } from '../client.js';
 import { allTools } from './tools.js';
-export function createMcpServer(client) {
+/** challenge: the WWW-Authenticate value that makes the app show its "connect your account" screen */
+export function createMcpServer(client, tools = allTools, challenge) {
     const server = new Server({
-        name: '@sendcore/mcp-server',
-        version: '0.1.0',
+        name: 'SendCore',
+        version: '0.3.0',
     }, {
         capabilities: {
             tools: {},
         },
     });
     server.setRequestHandler(ListToolsRequestSchema, async () => ({
-        tools: allTools.map((tool) => ({
-            name: tool.name,
-            description: tool.description,
-            inputSchema: zodToJsonSchema(tool.parameters),
-            annotations: tool.annotations,
-        })),
+        tools: tools.map((tool) => {
+            const securitySchemes = [{ type: 'oauth2', scopes: [tool.scope] }];
+            return {
+                name: tool.name,
+                title: tool.title,
+                description: tool.description,
+                inputSchema: zodToJsonSchema(tool.parameters),
+                annotations: { title: tool.title, ...tool.annotations },
+                ...(challenge ? { securitySchemes, _meta: { securitySchemes } } : {}),
+            };
+        }),
     }));
     server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (!client) {
@@ -34,13 +41,17 @@ export function createMcpServer(client) {
         }
         const toolName = request.params.name;
         const args = request.params.arguments ?? {};
-        const tool = allTools.find((t) => t.name === toolName);
+        const tool = tools.find((t) => t.name === toolName);
         if (!tool) {
             throw new Error(`Unknown tool: ${toolName}`);
         }
-        const parsed = tool.parameters.parse(args);
+        const parsed = tool.parameters.safeParse(args);
+        if (!parsed.success) {
+            const problems = parsed.error.issues.map((i) => `${i.path.join('.') || 'input'}: ${i.message}`).join('; ');
+            return { content: [{ type: 'text', text: `Please correct these details. ${problems}` }], isError: true };
+        }
         try {
-            const result = await tool.execute(client, parsed);
+            const result = await tool.execute(client, parsed.data);
             return {
                 content: [
                     {
@@ -59,6 +70,9 @@ export function createMcpServer(client) {
                     },
                 ],
                 isError: true,
+                ...(challenge && err instanceof SendCoreApiError && err.status === 401
+                    ? { _meta: { 'mcp/www_authenticate': [`${challenge}, error="invalid_token", error_description="Connect your SendCore account again"`] } }
+                    : {}),
             };
         }
     });

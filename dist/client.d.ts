@@ -2,6 +2,11 @@ export interface GatewayConfig {
     apiKey: string;
     apiUrl: string;
 }
+/** An error answer from the SendCore API, with a message a person can read */
+export declare class SendCoreApiError extends Error {
+    readonly status: number;
+    constructor(status: number, message: string);
+}
 export declare class SendCoreClient {
     private apiKey;
     private baseUrl;

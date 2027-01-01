@@ -1,6 +1,6 @@
 {
   "name": "sendcore-mcp",
-  "version": "0.2.5",
+  "version": "0.3.0",
   "description": "MCP server for SendCore — email infrastructure for AI agents and applications",
   "type": "module",
   "main": "dist/index.js",
@@ -12,6 +12,7 @@
   ],
   "scripts": {
     "build": "tsc",
+    "test": "tsx --test test/*.test.ts",
     "start": "node dist/index.js",
     "dev": "tsx watch src/index.ts",
     "gateway": "tsx src/index.ts --gateway-only",

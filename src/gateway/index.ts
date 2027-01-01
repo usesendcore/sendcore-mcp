@@ -1,23 +1,22 @@
 import express from 'express';
-import rateLimit from 'express-rate-limit';
-import { randomUUID } from 'node:crypto';
-import { Server } from '@modelcontextprotocol/sdk/server/index.js';
+import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
+import { createHash } from 'node:crypto';
+import type { Server as HttpServer } from 'node:http';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
-import { isInitializeRequest } from '@modelcontextprotocol/sdk/types.js';
 import { mcpAuthMetadataRouter } from '@modelcontextprotocol/sdk/server/auth/router.js';
 import { SendCoreClient } from '../client.js';
 import { createMcpServer } from '../mcp/server.js';
+import { hostedTools } from '../mcp/tools.js';
 import { authMiddleware } from './middleware/auth.js';
 import { createEmailRoutes } from './routes/email.js';
 import { createCampaignRoutes } from './routes/campaign.js';
 import { createDomainRoutes } from './routes/domain.js';
 import { createAudienceRoutes } from './routes/audience.js';
 
-interface McpSession {
-  transport: StreamableHTTPServerTransport;
-  server: Server;
-  client?: SendCoreClient;
-}
+const PUBLIC_URL = 'https://mcp.usesendcore.com';
+const RESOURCE = `${PUBLIC_URL}/mcp/v1/protocol`;
+const SCOPES = [...new Set(hostedTools.map((t) => t.scope))];
+const CHALLENGE = `Bearer resource_metadata="${PUBLIC_URL}/.well-known/oauth-protected-resource/mcp/v1/protocol", scope="${SCOPES.join(' ')}"`;
 
 export function createGateway(apiUrl: string, port: number = 3000) {
   const app = express();
@@ -33,31 +32,52 @@ export function createGateway(apiUrl: string, port: number = 3000) {
     next();
   });
 
-  app.use(rateLimit({
+  // ChatGPT and Claude call from a few shared addresses, so signed-in users are limited one by one.
+  // The address limit on top stops made-up keys from getting a fresh allowance each.
+  const limiter = (max: number, keyGenerator: (req: express.Request) => string) => rateLimit({
     windowMs: 60 * 1000,
-    max: 30,
+    max,
     standardHeaders: true,
     legacyHeaders: false,
-    message: { error: 'Too many requests — please slow down' },
+    keyGenerator,
+    message: { error: 'Too many requests. Please wait a minute and try again.' },
+  });
+  const ip = (req: express.Request) => ipKeyGenerator(req.ip || '');
+  app.use(limiter(1200, ip));
+  app.use(limiter(120, (req) => {
+    const key = extractApiKey(req);
+    return key ? createHash('sha256').update(key).digest('hex') : ip(req);
   }));
 
   // OAuth metadata endpoints (no auth required)
   // Advertises to OpenAI and other MCP clients the auth server to use
   app.use(mcpAuthMetadataRouter({
     oauthMetadata: {
-      issuer: 'https://mcp.usesendcore.com',
+      issuer: PUBLIC_URL,
       authorization_endpoint: 'https://usesendcore.com/oauth/authorize',
       token_endpoint: 'https://api.usesendcore.com/api/v1/oauth/token',
       response_types_supported: ['code'],
       grant_types_supported: ['authorization_code'],
       code_challenge_methods_supported: ['S256'],
       token_endpoint_auth_methods_supported: ['none'],
-      scopes_supported: ['email:send', 'email:logs', 'domain:*', 'campaign:*', 'audience:*', 'inbox:*'],
+      scopes_supported: SCOPES,
     },
-    resourceServerUrl: new URL('https://mcp.usesendcore.com/mcp/v1/protocol'),
-    resourceName: 'SendCore MCP Server',
+    resourceServerUrl: new URL(RESOURCE),
+    scopesSupported: SCOPES,
+    resourceName: 'SendCore',
     serviceDocumentationUrl: new URL('https://usesendcore.com/docs'),
   }));
+
+  // Some apps look for the same document at the root address
+  app.get('/.well-known/oauth-protected-resource', (_req, res) => {
+    res.json({
+      resource: RESOURCE,
+      authorization_servers: [PUBLIC_URL],
+      scopes_supported: SCOPES,
+      resource_name: 'SendCore',
+      resource_documentation: 'https://usesendcore.com/docs',
+    });
+  });
 
   // OpenAI MCP directory verification (no auth required)
   app.get('/.well-known/openai-apps-challenge', (_req, res) => {
@@ -66,113 +86,50 @@ export function createGateway(apiUrl: string, port: number = 3000) {
 
   // Public health check (no auth required)
   app.get('/mcp/v1/health', async (_req, res) => {
-    res.json({ status: 'ok', version: '0.1.0' });
+    res.json({ status: 'ok', version: '0.3.0' });
   });
 
   // Body parser for all routes
-  app.use(express.json());
+  app.use(express.json({ limit: '5mb' }));
 
-  // MCP protocol sessions by session ID
-  const sessions = new Map<string, McpSession>();
-
-  // Streamable HTTP transport for MCP protocol (no HTTP-level auth required)
-  // Authentication happens at the MCP protocol / tool level
+  // MCP protocol (Streamable HTTP). Every request stands alone and uses the sign-in it carries: there
+  // is no stored session to borrow, and restarts or a second server don't disconnect anyone.
   app.post('/mcp/v1/protocol', async (req, res) => {
-    const sessionId = req.headers['mcp-session-id'] as string | undefined;
+    const apiKey = extractApiKey(req);
+    const messages = Array.isArray(req.body) ? req.body : [req.body];
 
+    // The tool list is public; using a tool needs a SendCore account
+    if (!apiKey && messages.some((m) => m?.method === 'tools/call')) {
+      res.setHeader('WWW-Authenticate', CHALLENGE);
+      res.status(401).json({
+        jsonrpc: '2.0',
+        error: { code: -32001, message: 'Connect your SendCore account first' },
+        id: messages[0]?.id ?? null,
+      });
+      return;
+    }
+
+    const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
+    const server = createMcpServer(apiKey ? new SendCoreClient({ apiKey, apiUrl }) : undefined, hostedTools, CHALLENGE);
+    res.on('close', () => {
+      transport.close().catch(() => undefined);
+      server.close().catch(() => undefined);
+    });
     try {
-      let transport: StreamableHTTPServerTransport;
-      let server: Server;
-
-      const apiKey = extractApiKey(req);
-      if (sessionId && sessions.has(sessionId)) {
-        // Existing session — upgrade client if auth provided now
-        const session = sessions.get(sessionId)!;
-        if (apiKey && !session.client) {
-          session.client = new SendCoreClient({ apiKey, apiUrl });
-        }
-        transport = session.transport;
-        server = session.server;
-      } else if (!sessionId && isInitializeRequest(req.body)) {
-        // New session
-        const client = apiKey ? new SendCoreClient({ apiKey, apiUrl }) : undefined;
-
-        transport = new StreamableHTTPServerTransport({
-          sessionIdGenerator: () => randomUUID(),
-          onsessioninitialized: (sid) => {
-            sessions.set(sid, { transport, server, client });
-          },
-        });
-
-        server = createMcpServer(client);
-
-        transport.onclose = () => {
-          const sid = transport.sessionId;
-          if (sid && sessions.has(sid)) {
-            sessions.delete(sid);
-          }
-        };
-
-        await server.connect(transport);
-      } else {
-        res.status(400).json({
-          jsonrpc: '2.0',
-          error: { code: -32000, message: 'No valid session ID' },
-          id: null,
-        });
-        return;
-      }
-
-      // If this is a tool call on an unauthenticated session, return 401 so
-      // MCP clients (Claude, ChatGPT, etc.) discover OAuth via WWW-Authenticate
-      const isToolCall = req.body && typeof req.body === 'object' && 'method' in req.body && req.body.method === 'tools/call';
-      if (isToolCall && sessionId && sessions.has(sessionId) && !sessions.get(sessionId)!.client) {
-        res.setHeader('WWW-Authenticate', 'Bearer realm="SendCore MCP"');
-        res.status(401).json({
-          jsonrpc: '2.0',
-          error: { code: -32001, message: 'Authentication required' },
-          id: req.body?.id ?? null,
-        });
-        return;
-      }
-
+      await server.connect(transport);
       await transport.handleRequest(req as any, res, req.body);
     } catch (err: any) {
-      console.error('[sendcore-mcp] MCP protocol error:', err);
+      console.error('[sendcore-mcp] MCP protocol error:', err?.message);
       if (!res.headersSent) {
-        res.status(500).json({
-          jsonrpc: '2.0',
-          error: { code: -32603, message: 'Internal server error' },
-          id: null,
-        });
+        res.status(500).json({ jsonrpc: '2.0', error: { code: -32603, message: 'Internal server error' }, id: null });
       }
     }
   });
 
-  // SSE stream for receiving notifications
-  app.get('/mcp/v1/protocol', async (req, res) => {
-    const sessionId = req.headers['mcp-session-id'] as string | undefined;
-
-    if (!sessionId || !sessions.has(sessionId)) {
-      res.status(400).send('Invalid or missing session ID');
-      return;
-    }
-
-    const transport = sessions.get(sessionId)!.transport;
-    await transport.handleRequest(req as any, res);
-  });
-
-  // Session termination
-  app.delete('/mcp/v1/protocol', async (req, res) => {
-    const sessionId = req.headers['mcp-session-id'] as string | undefined;
-
-    if (!sessionId || !sessions.has(sessionId)) {
-      res.status(400).send('Invalid or missing session ID');
-      return;
-    }
-
-    const transport = sessions.get(sessionId)!.transport;
-    await transport.handleRequest(req as any, res);
+  // No server-sent notifications and no sessions to end
+  app.all('/mcp/v1/protocol', (_req, res) => {
+    res.setHeader('Allow', 'POST');
+    res.status(405).json({ jsonrpc: '2.0', error: { code: -32000, message: 'Method not allowed' }, id: null });
   });
 
   // REST API routes (auth required — each route creates a per-request client)
@@ -181,10 +138,10 @@ export function createGateway(apiUrl: string, port: number = 3000) {
   app.use('/mcp/v1/domain', authMiddleware(apiUrl), createDomainRoutes(apiUrl));
   app.use('/mcp/v1/audience', authMiddleware(apiUrl), createAudienceRoutes(apiUrl));
 
-  return new Promise<void>((resolve) => {
-    app.listen(port, () => {
+  return new Promise<HttpServer>((resolve) => {
+    const server = app.listen(port, () => {
       console.log(`[sendcore-mcp] Gateway listening on http://localhost:${port}`);
-      resolve();
+      resolve(server);
     });
   });
 }

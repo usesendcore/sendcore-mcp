@@ -3,6 +3,26 @@ export interface GatewayConfig {
   apiUrl: string;
 }
 
+/** An error answer from the SendCore API, with a message a person can read */
+export class SendCoreApiError extends Error {
+  constructor(public readonly status: number, message: string) {
+    super(message);
+  }
+}
+
+function errorMessage(status: number, body: string): string {
+  if (status === 401) return 'Your SendCore connection is no longer valid. Please connect your account again.';
+  if (status === 429) return 'Too many requests. Please wait a minute and try again.';
+  if (status >= 500) return 'SendCore is temporarily unavailable. Please try again shortly.';
+  try {
+    const { message } = JSON.parse(body);
+    if (message) return Array.isArray(message) ? message.join(', ') : String(message);
+  } catch {
+    // not JSON
+  }
+  return `The request was refused (${status}).`;
+}
+
 export class SendCoreClient {
   private apiKey: string;
   private baseUrl: string;
@@ -29,10 +49,11 @@ export class SendCoreClient {
 
     if (!res.ok) {
       const text = await res.text().catch(() => '');
-      throw new Error(`SendCore API ${res.status}: ${text || res.statusText}`);
+      throw new SendCoreApiError(res.status, errorMessage(res.status, text));
     }
 
-    return res.json();
+    const text = await res.text();
+    return text ? JSON.parse(text) : {};
   }
 
   get(path: string) {

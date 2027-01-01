@@ -41,7 +41,7 @@ npx sendcore-mcp
 
 ### ChatGPT (OAuth)
 
-Available in the ChatGPT MCP directory — connects via OAuth, no API key needed.
+Connects via OAuth, no API key needed: `https://mcp.usesendcore.com/mcp/v1/protocol`. The package submitted to the ChatGPT plugin directory is in [`plugin/`](plugin).
 
 ## What Can Your AI Agent Do?
 
@@ -50,7 +50,7 @@ Available in the ChatGPT MCP directory — connects via OAuth, no API key needed
 
 ### Read incoming emails
 `read_emails` — Read emails received by any agent inbox. Optionally search by meaning.
-`extract_otp` — Find the latest verification code / OTP from a specific sender.
+`extract_otp` — Find the latest verification code from a specific sender. Only when you run the server yourself (`npx sendcore-mcp`); the hosted server used by ChatGPT doesn't offer it.
 `get_email` — View a single email with full body and attachments.
 
 ### Manage agent inboxes
@@ -103,6 +103,7 @@ cd sendcore-mcp
 npm install
 npm run dev    # stdio mode
 npm run gateway  # HTTP mode
+npm test
 ```
 
 ## License
